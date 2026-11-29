@@ -180,6 +180,7 @@ const styles = StyleSheet.create({
     paddingVertical:'10%',
     backgroundColor:'#ddd',
     
+    
   },
   authSection:{
    width:'100%',
