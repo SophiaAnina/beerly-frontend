@@ -1,13 +1,13 @@
 import { Animated, StyleSheet, TextInput, TouchableOpacity,Alert } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { Platform } from 'react-native';
-import Password from './components/password';
-import useKeyboardAvoid from './components/keyboardAvoid';
+import Password from '../components/password';
+import useKeyboardAvoid from '../components/keyboardAvoid';
 import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { API_URL } from '@/constants/api';
-
+import { useAuth } from '@/context/auth';
 export default function Signup() {
   const[name,setName]=useState("")
   const[lastName,setLastName]=useState("")
@@ -18,7 +18,7 @@ export default function Signup() {
   const[loading, setLoading]=useState(false);
   const[passwordVisible, setPasswordVisible]=useState(false)
   const[repeatPasswordVisible, setRepeatPasswordVisible]=useState(false)
-  
+  const { signIn } = useAuth();
   const { translateY, handleFocus } = useKeyboardAvoid();
 
   const openDatePicker = () => {
@@ -60,7 +60,7 @@ export default function Signup() {
         throw new Error(message ?? `Signup failed (${response.status})`);
       }
 
-      Alert.alert('Success', 'Account created');
+      
       setName('');
       setLastName('');
       setDateOfBirth('');
@@ -147,7 +147,7 @@ export default function Signup() {
           style={styles.passwordInput}
           placeholderTextColor={'#596CFF80'}
           placeholder='Repeat your password'
-          secureTextEntry={!passwordVisible}
+          secureTextEntry={!repeatPasswordVisible}
           onFocus={handleFocus}
            value={repeatPassword}
            onChangeText={setRepeatPassword}/>

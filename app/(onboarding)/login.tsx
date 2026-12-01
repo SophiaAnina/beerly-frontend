@@ -4,11 +4,13 @@ import { Text, View } from '@/components/Themed';
 import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import useKeyboardAvoid from './components/keyboardAvoid';
+import useKeyboardAvoid from '../components/keyboardAvoid';
 import { API_URL } from '@/constants/api';
+import { useAuth } from '@/context/auth';
 
 export default function Login() {
   const router = useRouter();
+  const { signIn } = useAuth();
   const {translateY, handleFocus} = useKeyboardAvoid();
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState(""); 
@@ -29,7 +31,8 @@ export default function Login() {
       throw new Error(message ?? `Login failed(${response.status})`);
      }
 
-     router.replace('/(tabs)');
+     const data = await response.json();
+     await signIn(data.access_token);
     } catch (error) {
       Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');
     } finally {

@@ -2,8 +2,9 @@ import { SymbolView } from 'expo-symbols';
 import {  Tabs } from 'expo-router';
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
-import { useClientOnlyValue } from '@/components/useClientOnlyValue';
-
+import Octicons from '@react-native-vector-icons/octicons'
+import Ionicons from '@react-native-vector-icons/ionicons'
+import Antdesign from '@react-native-vector-icons/ant-design'
 export default function TabLayout() {
   const colorScheme = useColorScheme();
 
@@ -31,33 +32,17 @@ export default function TabLayout() {
         options={{
           title: 'Map',
           tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{
-                ios: 'map',
-                android: 'map',
-                web: 'code',
-              }}
-              tintColor={color}
-              size={50}
-            />
+            <Ionicons name="map-outline" color={color} size={30} />
           ),
          
         }}
       />
       <Tabs.Screen
-        name="two"
+        name="review"
         options={{
           title: 'Add',
           tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{
-                ios: 'plus',
-                android: 'add_box',
-                web: 'code',
-              }}
-              tintColor={color}
-              size={50}
-            />
+           <Antdesign name='plus-square' color={color} size={30}/>
           ),
         }}
       />
@@ -66,18 +51,11 @@ export default function TabLayout() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color }) => (
-            <SymbolView
-              name={{
-                ios: 'person',
-                android: 'person',
-                web: 'person',
-              }}
-              tintColor={color}
-              size={50}
-            />
+            <Octicons name='person' color={color} size={30}/>
           ),
         }}
       />
     </Tabs>
   );
 }
+

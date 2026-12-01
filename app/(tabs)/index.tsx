@@ -1,18 +1,19 @@
+
 import { StyleSheet } from 'react-native';
-import MapView from 'react-native-maps';
 import Search from './components/search';
 import { Text, View } from '@/components/Themed';
+import Map from './components/map';
+import CurrentLocation from './components/currentLocation';
+
+
 
 export default function Index() {
+ 
   return (
     <View style={styles.container}>
       <Search/>
-      <MapView style={styles.map} initialRegion={{
-        latitude: 55.6761,
-        longitude: 12.5683,
-        latitudeDelta: 0.0922,
-        longitudeDelta: 0.0421,      
-      }} />
+      <Map/>
+      <CurrentLocation/>
     </View>
   );
 }
