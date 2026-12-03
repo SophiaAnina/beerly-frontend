@@ -1,13 +1,14 @@
 import { View } from "@/components/Themed";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, TouchableOpacity } from "react-native";
 import { API_URL } from "@/constants/api";
 import { useAuth } from "@/context/auth";
 import { Text } from "@/components/Themed";
 import { StyleSheet } from "react-native";
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
+import { fetchMyReviews } from "@/services/reviews";
 export default function Profile(){
     const { token, signOut } = useAuth();
      const colorScheme = useColorScheme();
@@ -16,7 +17,20 @@ export default function Profile(){
     const[email,setEmail]=useState("")
     const[dateOfBirth,setDateOfBirth]=useState("")
     const[loading, setLoading]=useState(false);
+    const[reviewCount, setReviewCount]=useState<number | null>(null);
      const router = useRouter();
+
+  // Refresh the count whenever the tab regains focus, e.g. after submitting a review
+  useFocusEffect(
+    useCallback(() => {
+      if (!token) return;
+      const controller = new AbortController();
+      fetchMyReviews(token, controller.signal)
+        .then((reviews) => setReviewCount(reviews.length))
+        .catch(() => {});
+      return () => controller.abort();
+    }, [token]),
+  );
   useEffect(() => {
     const handleGetProfile = async () => {
       setLoading(true);
@@ -66,9 +80,11 @@ export default function Profile(){
                 <Text style={styles.email}>{email}</Text>
               </View>
             </View>
-            <TouchableOpacity style={styles.button}>
+            <TouchableOpacity onPress={() => router.push('/profile/my-review')} style={styles.button}>
                 <Text style={styles.buttonText}>My reviews</Text>
-                <Text style={styles.subtitle}>You haven't reviewed anything yet</Text>
+                <Text style={styles.subtitle}>
+                  {reviewCount ? `You have made ${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}` : "You haven't reviewed anything yet"}
+                </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => router.push('/profile/my-info')} style={styles.button}>
                 <Text style={styles.buttonText}>My info</Text>

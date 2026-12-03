@@ -46,7 +46,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="two"
+        name="review"
         options={{
           title: 'Add',
           tabBarIcon: ({ color }) => (
