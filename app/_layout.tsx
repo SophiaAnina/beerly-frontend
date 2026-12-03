@@ -6,6 +6,7 @@ import 'react-native-reanimated';
 import { NavigationContainer } from '@react-navigation/native';
 import { useColorScheme } from '@/components/useColorScheme';
 import { AuthProvider, useAuth } from '@/context/auth';
+import { Tabs } from 'react-native-screens';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -30,9 +31,16 @@ export default function RootLayout() {
     if (error) throw error;
   }, [error]);
 
+  useEffect(() => {
+    if (loaded) {
+      SplashScreen.hideAsync();
+    }
+  }, [loaded]);
+
   if (!loaded) {
     return null;
   }
+ 
 
   return <RootLayoutNav />;
 }
@@ -44,6 +52,9 @@ function RootLayoutNav() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       
       <Stack>
+        <Stack.Screen name='(onboarding)' options={{headerShown:false}}/>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+       
         <Stack.Protected guard={!token}>
           <Stack.Screen name='(onboarding)' options={{headerShown:false}}/>
         </Stack.Protected>
@@ -51,7 +62,6 @@ function RootLayoutNav() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         </Stack.Protected>
         
-         <Stack.Screen name="(my-info)" options={{ headerShown: false }}/>
       </Stack>
       
      
