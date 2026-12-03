@@ -126,12 +126,9 @@ export default function Index(){
       <Text style={styles.inputTitle}>Date of birth</Text>
       <View style={styles.inputContainer}>
         <TextInput
-        style={styles.dateInput}
         onFocus={handleFocus}
         value={dateOfBirth}
         onChangeText={setDateOfBirth}
-        placeholder='YYYY-MM-DD'
-        placeholderTextColor={'#596CFF80'}
         textContentType='birthdate'
         />
        
@@ -247,12 +244,6 @@ const styles = StyleSheet.create({
     color:'white',
     fontSize:14,
     fontWeight:'700'
-  },
-  dateInput:{
-    flex:1,
-    fontSize:14,
-    paddingVertical:10,
-    color:'black',
   },
   inputContainer:{
      backgroundColor:'white',
