@@ -6,9 +6,11 @@ import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import useKeyboardAvoid from './components/keyboardAvoid';
 import { API_URL } from '@/constants/api';
+import { useAuth } from '@/context/auth';
 
 export default function Login() {
   const router = useRouter();
+  const { signIn } = useAuth();
   const {translateY, handleFocus} = useKeyboardAvoid();
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState(""); 
@@ -29,6 +31,8 @@ export default function Login() {
       throw new Error(message ?? `Login failed(${response.status})`);
      }
 
+     const { access_token } = await response.json();
+     await signIn(access_token);
      router.replace('/(tabs)');
     } catch (error) {
       Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');

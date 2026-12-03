@@ -1,18 +1,16 @@
-import { Animated, StyleSheet, TextInput, TouchableOpacity,Alert, ScrollView } from 'react-native';
+import { Animated, StyleSheet, TextInput, TouchableOpacity,Alert } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { Platform } from 'react-native';
-import UpdatePassword from './components/update-password';
-import DeleteAccount from './components/delete-account';
-import useKeyboardAvoid from '../../components/keyboardAvoid';
+import { useRouter } from 'expo-router';
+import useKeyboardAvoid from '@/app/(onboarding)/components/keyboardAvoid';
 import { useState, useEffect } from 'react';
-import DatePicker from '../../components/datepicker';
+
 import { API_URL } from '@/constants/api';
 import { useAuth } from '@/context/auth';
-import { useRouter } from 'expo-router';
 
 export default function Index(){
-    const router = useRouter();
     const { token, signOut } = useAuth();
+    const router = useRouter();
     const[name,setName]=useState("")
     const[lastName,setLastName]=useState("")
     const[email,setEmail]=useState("")
@@ -90,7 +88,6 @@ export default function Index(){
     }
   }
     return (
-      <ScrollView>
     <View style={styles.container}>
       <Text style={styles.subtitle}>ACCOUNT SETTINGS</Text>
       <Text style={styles.title}>My info</Text>
@@ -134,18 +131,16 @@ export default function Index(){
         onChangeText={setDateOfBirth}
         textContentType='birthdate'
         />
-        <DatePicker/>
+       
       </View>
-      <TouchableOpacity onPress={() => router.push('/profile/components/update-password')} style={styles.passwordButton}>
-          <Text style={styles.passwordButtonText}>Change password</Text>
+      <TouchableOpacity onPress={() => router.push('/profile/update-password')} style={styles.passwordLink}>
+          <Text style={styles.link}>Update password</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={handleSaveChanges} style={styles.Button}>
           <Text style={styles.buttonText}>Save changes</Text>
       </TouchableOpacity>
-      </Animated.View>   
-        <DeleteAccount/>
+      </Animated.View>     
     </View>
-    </ScrollView>
   );
 }
 
@@ -166,7 +161,7 @@ const styles = StyleSheet.create({
   },
   container: {
     paddingHorizontal:20,
-    paddingTop:50,
+    paddingTop:60,
     flex: 1,
     backgroundColor:'#ddd',
   },
@@ -228,9 +223,13 @@ const styles = StyleSheet.create({
  },
  link:{
   color:'#596CFF',
-  fontSize:20,
+  fontSize:14,
   fontWeight:'bold',
   textAlign:'center'
+ },
+ passwordLink:{
+  paddingVertical:10,
+  marginTop:5,
  },
   Button:{
     backgroundColor:'#596CFF',
@@ -239,19 +238,6 @@ const styles = StyleSheet.create({
     marginVertical:10,
     marginBottom:30,
     
-  },
-  passwordButton:{
-    borderColor:'#596CFF',
-    borderWidth:1,
-    paddingVertical:16,
-    borderRadius:20,
-    marginTop:10,
-  },
-  passwordButtonText:{
-    textAlign:'center',
-    color:'#596CFF',
-    fontSize:14,
-    fontWeight:'700'
   },
   buttonText:{
     textAlign:'center',

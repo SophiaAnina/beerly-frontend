@@ -1,6 +1,6 @@
 import { StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { Text, View } from '@/components/Themed';
-import Password from './password';
+import Password from './components/password';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { API_URL } from '@/constants/api';

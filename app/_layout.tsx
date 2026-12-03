@@ -3,10 +3,9 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
-import { NavigationContainer } from '@react-navigation/native';
+
 import { useColorScheme } from '@/components/useColorScheme';
 import { AuthProvider, useAuth } from '@/context/auth';
-import { Tabs } from 'react-native-screens';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -42,19 +41,25 @@ export default function RootLayout() {
   }
  
 
-  return <RootLayoutNav />;
+  return (
+    <AuthProvider>
+      <RootLayoutNav />
+    </AuthProvider>
+  );
 }
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const { token, loading } = useAuth();
+
+  if (loading) {
+    return null;
+  }
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       
       <Stack>
-        <Stack.Screen name='(onboarding)' options={{headerShown:false}}/>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-       
         <Stack.Protected guard={!token}>
           <Stack.Screen name='(onboarding)' options={{headerShown:false}}/>
         </Stack.Protected>
