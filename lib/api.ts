@@ -24,6 +24,9 @@ export type BarReview = {
   bar_review_created: string;
 };
 
+// GET /bar-reviews/bar/:id doesn't include the bar itself.
+export type BarReviewForBar = Omit<BarReview, 'bar'>;
+
 export type NewBarReview = {
   user_id: string;
   bar_id: string;
@@ -31,6 +34,36 @@ export type NewBarReview = {
   bar_comment?: string;
   atmosphere_ids: string[];
   characteristic_ids: string[];
+};
+
+export type BeerFlavor = { beer_flavor_id: string; beer_flavor_name: string };
+
+// A beer as served by one bar; this is what beer reviews are attached to.
+export type BarBeer = {
+  bar_beer_id: string;
+  bar: Pick<Bar, 'bar_id' | 'bar_name' | 'bar_address'>;
+  beer: { beer_id: string; beer_name: string; beer_abv: string | null };
+  beer_serving: { beer_serving_id: string; beer_serving_name: string };
+  bar_beer_is_active: boolean;
+  bar_beer_price: number;
+};
+
+// The backend only returns the bar_beer's own columns here, not its bar or beer.
+export type BeerReview = {
+  beer_review_id: string;
+  bar_beer: { bar_beer_id: string };
+  beer_rating: number;
+  beer_comment: string | null;
+  beer_flavors: BeerFlavor[];
+  beer_review_created: string;
+};
+
+export type NewBeerReview = {
+  user_id: string;
+  bar_beer_id: string;
+  beer_rating: number;
+  beer_comment?: string;
+  beer_flavor_ids: string[];
 };
 
 export class ApiError extends Error {
@@ -63,11 +96,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   getBars: () => request<Bar[]>('/bars'),
+  getBar: (id: string) => request<Bar>(`/bars/${id}`),
+  getReviewsForBar: (barId: string) => request<BarReviewForBar[]>(`/bar-reviews/bar/${barId}`),
   getAtmospheres: () => request<Atmosphere[]>('/atmospheres'),
   getCharacteristics: () => request<Characteristic[]>('/characteristics'),
   getReview: (id: string) => request<BarReview | null>(`/bar-reviews/${id}`),
+  // Newest first.
+  getAllReviews: () => request<BarReview[]>('/bar-reviews'),
   createReview: (review: NewBarReview) =>
     request<BarReview>('/bar-reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(review),
+    }),
+  getBeerFlavors: () => request<BeerFlavor[]>('/beer-flavors'),
+  getBarBeers: () => request<BarBeer[]>('/bar-beers'),
+  getBeerReview: (id: string) => request<BeerReview | null>(`/beer-reviews/${id}`),
+  createBeerReview: (review: NewBeerReview) =>
+    request<BeerReview>('/beer-reviews', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(review),

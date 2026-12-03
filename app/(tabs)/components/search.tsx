@@ -1,18 +1,29 @@
 import { SymbolView } from "expo-symbols";
+import Slider from "@react-native-community/slider";
 import { useEffect, useState } from "react";
 import { TextInput, View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
-import { api, Atmosphere, Characteristic } from "@/lib/api";
+import { api, Atmosphere, Bar, BarReview, Characteristic } from "@/lib/api";
 import { BarFilters, emptyFilters, hasActiveFilters } from "@/lib/barSearch";
+
+const BLUE = '#596CFF';
+const RECENT_REVIEWS = 3;
 
 type SearchProps = {
     onChange: (filters: BarFilters) => void;
+    results: Bar[];
+    // Upper end of the price slider, derived from the beers' prices.
+    priceCeiling: number;
+    onSelectBar: (bar: Bar) => void;
+    onReviewBar: (bar: Bar) => void;
 };
 
-export default function Search({ onChange }: SearchProps){
+export default function Search({ onChange, results, priceCeiling, onSelectBar, onReviewBar }: SearchProps){
     const [filters, setFilters] = useState<BarFilters>(emptyFilters);
     const [panelOpen, setPanelOpen] = useState(false);
     const [atmospheres, setAtmospheres] = useState<Atmosphere[]>([]);
     const [characteristics, setCharacteristics] = useState<Characteristic[]>([]);
+    const [recentReviews, setRecentReviews] = useState<BarReview[]>([]);
+    const [priceDraft, setPriceDraft] = useState<number | null>(null);
 
     // The filter options come from the backend.
     useEffect(() => {
@@ -20,17 +31,23 @@ export default function Search({ onChange }: SearchProps){
         api.getCharacteristics().then(setCharacteristics).catch(() => {});
     }, []);
 
+    const openPanel = () => {
+        setPanelOpen(true);
+        api.getAllReviews().then((reviews) => setRecentReviews(reviews.slice(0, RECENT_REVIEWS))).catch(() => {});
+    };
+
     const update = (next: BarFilters) => {
         setFilters(next);
+        setPriceDraft(null);
         onChange(next);
     };
 
     const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
-    const activeCount = filters.atmosphereIds.length + filters.characteristicIds.length;
+    const activeCount =
+        filters.atmosphereIds.length + filters.characteristicIds.length + (filters.maxPrice !== null ? 1 : 0);
+    const sliderValue = priceDraft ?? filters.maxPrice ?? priceCeiling;
 
-    return(
-       
-    <View style={styles.searchContainer}>
+    const searchPill = (
         <View style={styles.inputContainer}>
          <SymbolView
             style={styles.Icon}
@@ -44,14 +61,14 @@ export default function Search({ onChange }: SearchProps){
             />
             <TextInput
             style={styles.input}          
-            placeholder='Search bars'
+            placeholder='Find a bar'
             placeholderTextColor={'#596CFF80'}
             value={filters.query}
             onChangeText={(query) => update({ ...filters, query })}
             autoCorrect={false}
             returnKeyType='search'
             />
-      <TouchableOpacity onPress={() => setPanelOpen((open) => !open)} accessibilityLabel='Filters'>
+      <TouchableOpacity onPress={() => (panelOpen ? setPanelOpen(false) : openPanel())} accessibilityLabel='Filters'>
         <SymbolView
             style={styles.Icon}
             name={{
@@ -69,45 +86,140 @@ export default function Search({ onChange }: SearchProps){
             )}
     </TouchableOpacity>
     </View>
+    );
 
-    {panelOpen && (
-      <ScrollView style={styles.panel} keyboardShouldPersistTaps='handled'>
-        <Text style={styles.panelTitle}>Atmosphere</Text>
-        <View style={styles.chips}>
-          {atmospheres.map((atmosphere) => {
-            const selected = filters.atmosphereIds.includes(atmosphere.atmosphere_id);
-            return (
-              <TouchableOpacity
-                key={atmosphere.atmosphere_id}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() => update({ ...filters, atmosphereIds: toggle(filters.atmosphereIds, atmosphere.atmosphere_id) })}>
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{atmosphere.atmosphere_name}</Text>
+    if (panelOpen) {
+        return (
+            <View style={styles.overlay}>
+                {searchPill}
+                <View style={styles.sheet}>
+                    <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps='handled'>
+                        <View style={styles.sheetHeader}>
+                            <View>
+                                <Text style={styles.eyebrow}>ADVANCED SEARCH</Text>
+                                <Text style={styles.sheetTitle}>Find your beer spot</Text>
+                            </View>
+                            <TouchableOpacity style={styles.closeButton} onPress={() => setPanelOpen(false)} accessibilityLabel='Close'>
+                                <Text style={styles.closeText}>✕</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        <Text style={styles.sectionTitle}>Bar or neighborhood</Text>
+                        <TextInput
+                            style={styles.sheetInput}
+                            placeholder='Search bars or addresses'
+                            placeholderTextColor='#596CFF80'
+                            value={filters.query}
+                            onChangeText={(query) => update({ ...filters, query })}
+                            autoCorrect={false}
+                        />
+
+                        <Text style={styles.sectionTitle}>Atmosphere</Text>
+                        <View style={styles.pills}>
+                            {atmospheres.map((atmosphere) => {
+                                const selected = filters.atmosphereIds.includes(atmosphere.atmosphere_id);
+                                return (
+                                    <TouchableOpacity
+                                        key={atmosphere.atmosphere_id}
+                                        style={[styles.pill, selected && styles.pillSelected]}
+                                        onPress={() => update({ ...filters, atmosphereIds: toggle(filters.atmosphereIds, atmosphere.atmosphere_id) })}>
+                                        <Text style={[styles.pillText, selected && styles.pillTextSelected]}>{atmosphere.atmosphere_name}</Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+
+                        <View style={styles.priceHeader}>
+                            <Text style={styles.sectionTitle}>Price per beer</Text>
+                            <Text style={styles.priceValue}>{sliderValue >= priceCeiling ? 'Any price' : `Up to ${sliderValue} kr`}</Text>
+                        </View>
+                        <Slider
+                            minimumValue={0}
+                            maximumValue={priceCeiling}
+                            step={5}
+                            value={sliderValue}
+                            minimumTrackTintColor={BLUE}
+                            maximumTrackTintColor='#ddd'
+                            thumbTintColor={BLUE}
+                            onValueChange={setPriceDraft}
+                            onSlidingComplete={(value) => update({ ...filters, maxPrice: value >= priceCeiling ? null : value })}
+                        />
+
+                        <Text style={styles.sectionTitle}>What matters to you?</Text>
+                        <View style={styles.grid}>
+                            {characteristics.map((characteristic) => {
+                                const selected = filters.characteristicIds.includes(characteristic.characteristic_id);
+                                return (
+                                    <TouchableOpacity
+                                        key={characteristic.characteristic_id}
+                                        style={[styles.gridItem, selected && styles.gridItemSelected]}
+                                        onPress={() =>
+                                            update({ ...filters, characteristicIds: toggle(filters.characteristicIds, characteristic.characteristic_id) })
+                                        }>
+                                        <Text style={[styles.gridText, selected && styles.gridTextSelected]}>{characteristic.characteristic_name}</Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+
+                        <View style={styles.divider} />
+                        <Text style={styles.sectionTitle}>Recent app reviews</Text>
+                        {recentReviews.length === 0 && <Text style={styles.resultMeta}>No reviews yet</Text>}
+                        {recentReviews.map((review) => (
+                            <View key={review.bar_review_id} style={styles.reviewRow}>
+                                <Text style={styles.resultName}>
+                                    {review.bar.bar_name} <Text style={styles.reviewStars}>{'★'.repeat(review.bar_rating)}</Text>
+                                </Text>
+                                {review.bar_comment ? <Text style={styles.resultMeta}>{review.bar_comment}</Text> : null}
+                            </View>
+                        ))}
+
+                        {hasActiveFilters(filters) && (
+                            <TouchableOpacity onPress={() => update(emptyFilters)}>
+                                <Text style={styles.clear}>Clear search and filters</Text>
+                            </TouchableOpacity>
+                        )}
+                    </ScrollView>
+                    <TouchableOpacity style={styles.showButton} onPress={() => setPanelOpen(false)}>
+                        <Text style={styles.showButtonText}>
+                            {hasActiveFilters(filters)
+                                ? results.length === 0
+                                    ? 'No bars match'
+                                    : `Show ${results.length} ${results.length === 1 ? 'bar' : 'bars'}`
+                                : 'Close'}
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        );
+    }
+
+    return(
+       
+    <View style={styles.searchContainer}>
+        {searchPill}
+
+    {hasActiveFilters(filters) && (
+      <View style={styles.results}>
+        <Text style={styles.resultsTitle}>
+          {results.length === 0 ? 'No bars match your search' : `${results.length} ${results.length === 1 ? 'bar' : 'bars'} found`}
+        </Text>
+        <ScrollView keyboardShouldPersistTaps='handled' nestedScrollEnabled>
+          {results.map((bar) => (
+            <TouchableOpacity key={bar.bar_id} style={styles.resultRow} onPress={() => onSelectBar(bar)}>
+              <View style={styles.resultInfo}>
+                <Text style={styles.resultName}>{bar.bar_name}</Text>
+                <Text style={styles.resultMeta} numberOfLines={1}>
+                  {[bar.bar_address, ...bar.atmospheres.map((a) => a.atmosphere_name)].join(' · ')}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => onReviewBar(bar)} hitSlop={8}>
+                <Text style={styles.resultReview}>Review</Text>
               </TouchableOpacity>
-            );
-          })}
-        </View>
-        <Text style={styles.panelTitle}>Characteristics</Text>
-        <View style={styles.chips}>
-          {characteristics.map((characteristic) => {
-            const selected = filters.characteristicIds.includes(characteristic.characteristic_id);
-            return (
-              <TouchableOpacity
-                key={characteristic.characteristic_id}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() =>
-                  update({ ...filters, characteristicIds: toggle(filters.characteristicIds, characteristic.characteristic_id) })
-                }>
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{characteristic.characteristic_name}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-        {hasActiveFilters(filters) && (
-          <TouchableOpacity onPress={() => update(emptyFilters)}>
-            <Text style={styles.clear}>Clear search and filters</Text>
-          </TouchableOpacity>
-        )}
-      </ScrollView>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
     )}
 
         </View>
@@ -125,6 +237,17 @@ const styles = StyleSheet.create({
     alignItems:'center'
     
     },
+   // Covers the whole screen while the filter sheet is open.
+   overlay:{
+    position:'absolute',
+    zIndex:100,
+    top:0,
+    bottom:0,
+    left:0,
+    right:0,
+    alignItems:'center',
+    backgroundColor:'rgba(0, 0, 0, 0.25)',
+   },
    inputContainer:{
      backgroundColor:'rgba(89, 108, 255, 0.23)',
     flexDirection:'row',
@@ -164,51 +287,193 @@ const styles = StyleSheet.create({
   fontWeight:'bold',
   color:'black',
  },
- panel:{
+ sheet:{
+  flex:1,
+  width:'100%',
+  marginTop:12,
+  backgroundColor:'white',
+  borderTopLeftRadius:28,
+  borderTopRightRadius:28,
+ },
+ sheetContent:{
+  padding:24,
+  paddingBottom:12,
+ },
+ sheetHeader:{
+  flexDirection:'row',
+  justifyContent:'space-between',
+  alignItems:'flex-start',
+ },
+ eyebrow:{
+  color:BLUE,
+  fontSize:11,
+  fontWeight:'600',
+  letterSpacing:1,
+ },
+ sheetTitle:{
+  color:'black',
+  fontSize:26,
+  fontWeight:'bold',
+  marginTop:4,
+ },
+ closeButton:{
+  width:36,
+  height:36,
+  borderRadius:18,
+  backgroundColor:'#E8ECFF',
+  alignItems:'center',
+  justifyContent:'center',
+ },
+ closeText:{
+  color:BLUE,
+  fontSize:16,
+  fontWeight:'bold',
+ },
+ sectionTitle:{
+  color:'black',
+  fontSize:13,
+  fontWeight:'bold',
+  marginTop:22,
+  marginBottom:10,
+ },
+ sheetInput:{
+  borderWidth:1,
+  borderColor:'#ddd',
+  borderRadius:10,
+  paddingHorizontal:14,
+  paddingVertical:12,
+  fontSize:14,
+  color:'black',
+ },
+ pills:{
+  flexDirection:'row',
+  flexWrap:'wrap',
+  gap:8,
+ },
+ pill:{
+  borderWidth:1,
+  borderColor:'#ddd',
+  borderRadius:20,
+  paddingVertical:8,
+  paddingHorizontal:16,
+ },
+ pillSelected:{
+  backgroundColor:BLUE,
+  borderColor:BLUE,
+ },
+ pillText:{
+  color:'#333',
+  fontSize:13,
+  fontWeight:'600',
+ },
+ pillTextSelected:{
+  color:'white',
+ },
+ priceHeader:{
+  flexDirection:'row',
+  justifyContent:'space-between',
+  alignItems:'flex-end',
+ },
+ priceValue:{
+  color:BLUE,
+  fontSize:12,
+  fontWeight:'600',
+  marginBottom:10,
+ },
+ grid:{
+  flexDirection:'row',
+  flexWrap:'wrap',
+  justifyContent:'space-between',
+  rowGap:10,
+ },
+ gridItem:{
+  width:'48%',
+  borderWidth:1,
+  borderColor:'#ddd',
+  borderRadius:10,
+  paddingVertical:14,
+  paddingHorizontal:12,
+ },
+ gridItemSelected:{
+  borderColor:BLUE,
+  backgroundColor:'#E8ECFF',
+ },
+ gridText:{
+  color:'#555',
+  fontSize:13,
+ },
+ gridTextSelected:{
+  color:BLUE,
+  fontWeight:'600',
+ },
+ divider:{
+  height:1,
+  backgroundColor:'#eee',
+  marginTop:24,
+ },
+ reviewRow:{
+  paddingVertical:8,
+ },
+ reviewStars:{
+  color:'#FFB400',
+ },
+ clear:{
+  color:BLUE,
+  fontWeight:'bold',
+  textAlign:'center',
+  paddingVertical:16,
+ },
+ showButton:{
+  backgroundColor:BLUE,
+  marginHorizontal:24,
+  marginBottom:30,
+  marginTop:8,
+  paddingVertical:16,
+  borderRadius:20,
+ },
+ showButtonText:{
+  textAlign:'center',
+  color:'white',
+  fontSize:14,
+  fontWeight:'700',
+ },
+ results:{
   width:'80%',
-  maxHeight:320,
+  maxHeight:240,
   marginTop:10,
-  padding:16,
+  padding:12,
   borderRadius:20,
   backgroundColor:'white',
   borderWidth:1,
   borderColor:'#596CFF',
  },
- panelTitle:{
+ resultsTitle:{
   fontWeight:'bold',
-  color:'black',
-  marginTop:6,
-  marginBottom:8,
+  color:'#596CFF',
+  marginBottom:4,
  },
- chips:{
+ resultRow:{
   flexDirection:'row',
-  flexWrap:'wrap',
-  gap:8,
-  marginBottom:8,
+  alignItems:'center',
+  gap:10,
+  paddingVertical:10,
+  borderTopWidth:1,
+  borderTopColor:'#eee',
  },
- chip:{
-  borderWidth:1,
-  borderColor:'#596CFF',
-  borderRadius:20,
-  paddingVertical:6,
-  paddingHorizontal:14,
+ resultInfo:{
+  flex:1,
  },
- chipSelected:{
-  backgroundColor:'#596CFF',
+ resultName:{
+  fontWeight:'700',
+  color:'black',
  },
- chipText:{
-  color:'#596CFF',
-  fontWeight:'600',
-  fontSize:13,
+ resultMeta:{
+  color:'grey',
+  fontSize:12,
  },
- chipTextSelected:{
-  color:'white',
- },
- clear:{
+ resultReview:{
   color:'#596CFF',
   fontWeight:'bold',
-  textAlign:'center',
-  paddingVertical:10,
  },
 
 });

@@ -6,7 +6,7 @@ import { useAuth } from "@/context/auth";
 import { Text } from "@/components/Themed";
 import { StyleSheet } from "react-native";
 import { useFocusEffect, useRouter } from 'expo-router';
-import { getMyReviewIds } from "@/lib/myReviews";
+import { getMyBeerReviewIds, getMyReviewIds } from "@/lib/myReviews";
 import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
 export default function Profile(){
@@ -24,7 +24,11 @@ export default function Profile(){
   // Refresh the count whenever the screen is shown again, e.g. after submitting a review.
   useFocusEffect(
     useCallback(() => {
-      if (userId) getMyReviewIds(userId).then((ids) => setReviewCount(ids.length));
+      if (userId) {
+        Promise.all([getMyReviewIds(userId), getMyBeerReviewIds(userId)]).then(([bars, beers]) =>
+          setReviewCount(bars.length + beers.length),
+        );
+      }
     }, [userId]),
   );
   useEffect(() => {

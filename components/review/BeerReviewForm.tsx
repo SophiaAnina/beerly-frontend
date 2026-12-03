@@ -1,0 +1,144 @@
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+
+import { api, BarBeer, BeerFlavor } from '@/lib/api';
+import { addMyBeerReviewId } from '@/lib/myReviews';
+import { ChipSelect, formStyles as styles, StarRating, toggleId, useReviewSubmit } from './shared';
+
+const MAX_COMMENT_LENGTH = 200;
+const VISIBLE_BEERS = 6;
+
+type Props = { onSubmitted: () => void };
+
+export default function BeerReviewForm({ onSubmitted }: Props) {
+  const { submitting, submit } = useReviewSubmit();
+
+  const [barBeers, setBarBeers] = useState<BarBeer[]>([]);
+  const [flavors, setFlavors] = useState<BeerFlavor[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [barBeerId, setBarBeerId] = useState<string | null>(null);
+  const [filter, setFilter] = useState('');
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [flavorIds, setFlavorIds] = useState<string[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([api.getBarBeers(), api.getBeerFlavors()])
+        .then(([loadedBarBeers, loadedFlavors]) => {
+          setBarBeers(loadedBarBeers.filter((barBeer) => barBeer.bar_beer_is_active));
+          setFlavors(loadedFlavors);
+        })
+        .catch((error) => Alert.alert('Error', error instanceof Error ? error.message : 'Could not load beers'))
+        .finally(() => setLoading(false));
+    }, []),
+  );
+
+  const selected = barBeers.find((barBeer) => barBeer.bar_beer_id === barBeerId);
+
+  const visibleBarBeers = useMemo(() => {
+    const term = filter.trim().toLowerCase();
+    const matches = barBeers.filter((barBeer) =>
+      `${barBeer.beer.beer_name} ${barBeer.bar.bar_name}`.toLowerCase().includes(term),
+    );
+    const shown = matches.slice(0, VISIBLE_BEERS);
+    return selected && !shown.includes(selected) ? [selected, ...shown.slice(0, VISIBLE_BEERS - 1)] : shown;
+  }, [barBeers, filter, selected]);
+
+  const resetForm = () => {
+    setBarBeerId(null);
+    setFilter('');
+    setRating(0);
+    setComment('');
+    setFlavorIds([]);
+  };
+
+  const handleSubmit = () => {
+    if (!barBeerId) return Alert.alert('Missing beer', 'Choose the beer you want to review.');
+    if (rating < 1) return Alert.alert('Missing rating', 'Give the beer a rating from 1 to 5.');
+
+    const trimmedComment = comment.trim();
+    submit(
+      async (userId) => {
+        const review = await api.createBeerReview({
+          user_id: userId,
+          bar_beer_id: barBeerId,
+          beer_rating: rating,
+          ...(trimmedComment ? { beer_comment: trimmedComment } : {}),
+          beer_flavor_ids: flavorIds,
+        });
+        await addMyBeerReviewId(userId, review.beer_review_id);
+      },
+      () => {
+        resetForm();
+        onSubmitted();
+      },
+    );
+  };
+
+  if (loading) return <ActivityIndicator color="#596CFF" />;
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.label}>Beer</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Search by beer or bar"
+        placeholderTextColor="#596CFF80"
+        value={filter}
+        onChangeText={setFilter}
+        autoCorrect={false}
+      />
+      {visibleBarBeers.map((barBeer) => {
+        const isSelected = barBeer.bar_beer_id === barBeerId;
+        const abv = barBeer.beer.beer_abv ? ` · ${parseFloat(barBeer.beer.beer_abv)}%` : '';
+        return (
+          <TouchableOpacity
+            key={barBeer.bar_beer_id}
+            style={[styles.row, isSelected && styles.rowSelected]}
+            onPress={() => setBarBeerId(barBeer.bar_beer_id)}>
+            <Text style={[styles.rowTitle, isSelected && styles.selectedText]}>{barBeer.beer.beer_name}</Text>
+            <Text style={[styles.rowSubtitle, isSelected && styles.selectedText]}>
+              {barBeer.bar.bar_name} · {barBeer.beer_serving.beer_serving_name}
+              {abv}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+      {visibleBarBeers.length === 0 && <Text style={styles.muted}>No beers found</Text>}
+
+      <Text style={styles.label}>Rating</Text>
+      <StarRating value={rating} onChange={setRating} />
+
+      <Text style={styles.label}>Comment</Text>
+      <TextInput
+        style={[styles.input, styles.commentInput]}
+        placeholder="What did you think? (optional)"
+        placeholderTextColor="#596CFF80"
+        value={comment}
+        onChangeText={setComment}
+        maxLength={MAX_COMMENT_LENGTH}
+        multiline
+      />
+      <Text style={styles.counter}>
+        {comment.length}/{MAX_COMMENT_LENGTH}
+      </Text>
+
+      <Text style={styles.label}>Flavors</Text>
+      <ChipSelect
+        options={flavors.map((f) => ({ id: f.beer_flavor_id, name: f.beer_flavor_name }))}
+        selected={flavorIds}
+        onToggle={(id) => setFlavorIds((ids) => toggleId(ids, id))}
+      />
+
+      <TouchableOpacity
+        onPress={handleSubmit}
+        disabled={submitting}
+        style={[styles.button, submitting && styles.buttonDisabled]}>
+        {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>Submit review</Text>}
+      </TouchableOpacity>
+    </View>
+  );
+}

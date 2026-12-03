@@ -3,15 +3,18 @@ import { Alert, StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Search from './components/search';
-import { Text, View } from '@/components/Themed';
-import { api, Bar } from '@/lib/api';
-import { BarFilters, emptyFilters, filterBars, hasActiveFilters } from '@/lib/barSearch';
+import { View } from '@/components/Themed';
+import BarPopup from '@/components/BarPopup';
+import { api, Bar, BarBeer } from '@/lib/api';
+import { BarFilters, cheapestBeerByBar, emptyFilters, filterBars, hasActiveFilters } from '@/lib/barSearch';
 
 export default function Index() {
   const router = useRouter();
   const mapRef = useRef<MapView>(null);
   const [bars, setBars] = useState<Bar[]>([]);
+  const [barBeers, setBarBeers] = useState<BarBeer[]>([]);
   const [filters, setFilters] = useState<BarFilters>(emptyFilters);
+  const [selectedBar, setSelectedBar] = useState<Bar | null>(null);
 
   // Reload on focus so bars added elsewhere show up without restarting the app.
   useFocusEffect(
@@ -20,11 +23,20 @@ export default function Index() {
         .getBars()
         .then(setBars)
         .catch((error) => Alert.alert('Error', error instanceof Error ? error.message : 'Could not load bars'));
+      // Only needed for the price filter, so a failure just disables it.
+      api.getBarBeers().then(setBarBeers).catch(() => {});
     }, []),
   );
 
+  const cheapestByBar = useMemo(() => cheapestBeerByBar(barBeers), [barBeers]);
+  // Round the most expensive beer up to the next 10 so the slider has a clean upper end.
+  const priceCeiling = useMemo(
+    () => Math.max(10, Math.ceil(Math.max(0, ...cheapestByBar.values()) / 10) * 10),
+    [cheapestByBar],
+  );
+
   const filtering = hasActiveFilters(filters);
-  const visibleBars = useMemo(() => filterBars(bars, filters), [bars, filters]);
+  const visibleBars = useMemo(() => filterBars(bars, filters, cheapestByBar), [bars, filters, cheapestByBar]);
   const visibleKey = visibleBars.map((bar) => bar.bar_id).join(',');
 
   // Move the map to the matching bars whenever the search results change.
@@ -39,7 +51,7 @@ export default function Index() {
       mapRef.current?.animateToRegion({ ...coordinates[0], latitudeDelta: 0.01, longitudeDelta: 0.01 });
     } else {
       mapRef.current?.fitToCoordinates(coordinates, {
-        edgePadding: { top: 200, right: 60, bottom: 60, left: 60 },
+        edgePadding: { top: 420, right: 60, bottom: 60, left: 60 },
         animated: true,
       });
     }
@@ -48,12 +60,18 @@ export default function Index() {
 
   return (
     <View style={styles.container}>
-      <Search onChange={setFilters} />
-      {filtering && visibleBars.length === 0 && (
-        <View style={styles.noResults}>
-          <Text style={styles.noResultsText}>No bars match your search</Text>
-        </View>
-      )}
+      <Search
+        onChange={setFilters}
+        results={visibleBars}
+        priceCeiling={priceCeiling}
+        onSelectBar={(bar) => {
+          const latitude = parseFloat(bar.bar_latitude);
+          const longitude = parseFloat(bar.bar_longitude);
+          if (Number.isNaN(latitude) || Number.isNaN(longitude)) return;
+          mapRef.current?.animateToRegion({ latitude, longitude, latitudeDelta: 0.005, longitudeDelta: 0.005 });
+        }}
+        onReviewBar={(bar) => router.push({ pathname: '/review', params: { barId: bar.bar_id } })}
+      />
       <MapView ref={mapRef} style={styles.map} initialRegion={{
         latitude: 55.6761,
         longitude: 12.5683,
@@ -65,18 +83,26 @@ export default function Index() {
           const longitude = parseFloat(bar.bar_longitude);
           if (Number.isNaN(latitude) || Number.isNaN(longitude)) return null;
 
-          const atmospheres = bar.atmospheres.map((a) => a.atmosphere_name).join(', ');
           return (
             <Marker
               key={bar.bar_id}
               coordinate={{ latitude, longitude }}
-              title={bar.bar_name}
-              description={`${atmospheres ? `${atmospheres} · ` : ''}Tap to review`}
-              onCalloutPress={() => router.push({ pathname: '/review', params: { barId: bar.bar_id } })}
+              onPress={() => setSelectedBar(bar)}
             />
           );
         })}
       </MapView>
+      {selectedBar && (
+        <BarPopup
+          key={selectedBar.bar_id}
+          bar={selectedBar}
+          onClose={() => setSelectedBar(null)}
+          onReview={(bar) => {
+            setSelectedBar(null);
+            router.push({ pathname: '/review', params: { barId: bar.bar_id } });
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -85,17 +111,6 @@ const styles = StyleSheet.create({
   container: { 
     
   },
-  noResults: {
-    position: 'absolute',
-    zIndex: 90,
-    top: 130,
-    alignSelf: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    backgroundColor: 'white',
-  },
-  noResultsText: { color: 'black', fontWeight: '600' },
    search:{
     
    },
