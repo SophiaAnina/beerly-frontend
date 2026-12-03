@@ -3,8 +3,9 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
-
+import { NavigationContainer } from '@react-navigation/native';
 import { useColorScheme } from '@/components/useColorScheme';
+import { AuthProvider, useAuth } from '@/context/auth';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -29,12 +30,6 @@ export default function RootLayout() {
     if (error) throw error;
   }, [error]);
 
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
-
   if (!loaded) {
     return null;
   }
@@ -47,11 +42,19 @@ function RootLayoutNav() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      
       <Stack>
-        <Stack.Screen name='(onboarding)' options={{headerShown:false}}/>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-       
+        <Stack.Protected guard={!token}>
+          <Stack.Screen name='(onboarding)' options={{headerShown:false}}/>
+        </Stack.Protected>
+        <Stack.Protected guard={!!token}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack.Protected>
+        
+         <Stack.Screen name="(my-info)" options={{ headerShown: false }}/>
       </Stack>
+      
+     
     </ThemeProvider>
   );
 }

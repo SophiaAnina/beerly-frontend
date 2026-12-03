@@ -140,30 +140,30 @@ export default function Signup() {
             size={30}           
         />
           </TouchableOpacity>
-        </View>
+      </View>
 
-        <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.passwordInput}
-          placeholderTextColor={'#596CFF80'}
-          placeholder='Repeat your password'
-          secureTextEntry={!passwordVisible}
-          onFocus={handleFocus}
-           value={repeatPassword}
-           onChangeText={setRepeatPassword}/>
-          <TouchableOpacity onPress={() => setRepeatPasswordVisible(!repeatPasswordVisible)}>
-          <SymbolView
-            style={styles.eyeIcon}
-            name={{
-            ios: repeatPasswordVisible ? 'eye' : 'eye.slash',
-            android: repeatPasswordVisible ? 'visibility' : 'visibility_off',
-            web: repeatPasswordVisible ? 'visibility' : 'visibility_off',
-            }}
-            tintColor='black'
-            size={30}           
-        />
-          </TouchableOpacity>
-        </View>
+      <View style={styles.inputContainer}>
+      <TextInput
+        style={styles.passwordInput}
+        placeholderTextColor={'#596CFF80'}
+        placeholder='Repeat your password'
+        secureTextEntry={!repeatPasswordVisible}
+        onFocus={handleFocus}
+          value={repeatPassword}
+          onChangeText={setRepeatPassword}/>
+        <TouchableOpacity onPress={() => setRepeatPasswordVisible(!repeatPasswordVisible)}>
+        <SymbolView
+          style={styles.eyeIcon}
+          name={{
+          ios: repeatPasswordVisible ? 'eye' : 'eye.slash',
+          android: repeatPasswordVisible ? 'visibility' : 'visibility_off',
+          web: repeatPasswordVisible ? 'visibility' : 'visibility_off',
+          }}
+          tintColor='black'
+          size={30}           
+      />
+        </TouchableOpacity>
+      </View>
 
       <TouchableOpacity onPress={handleSignup} style={styles.Button}>
           <Text style={styles.buttonText}>Sign up</Text>
