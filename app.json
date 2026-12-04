@@ -35,6 +35,12 @@
         }
       ],
       "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Beerly to use your location to show where you are on the map."
+        }
+      ],
       "expo-secure-store"
     ],
     "experiments": {

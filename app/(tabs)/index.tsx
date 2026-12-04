@@ -1,20 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Linking, StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Search from './components/search';
+import CurrentLocation from './components/currentLocation';
 import { View } from '@/components/Themed';
 import BarPopup from '@/components/BarPopup';
 import { api, Bar, BarBeer } from '@/lib/api';
 import { BarFilters, cheapestBeerByBar, emptyFilters, filterBars, hasActiveFilters } from '@/lib/barSearch';
+import { useUserLocation } from '@/lib/useUserLocation';
 
 export default function Index() {
   const router = useRouter();
   const mapRef = useRef<MapView>(null);
+  const { status: locationStatus, canAskAgain, locate } = useUserLocation();
   const [bars, setBars] = useState<Bar[]>([]);
   const [barBeers, setBarBeers] = useState<BarBeer[]>([]);
   const [filters, setFilters] = useState<BarFilters>(emptyFilters);
   const [selectedBar, setSelectedBar] = useState<Bar | null>(null);
+
+  const handleLocate = async () => {
+    const position = await locate();
+    if (position) {
+      mapRef.current?.animateToRegion({ ...position, latitudeDelta: 0.01, longitudeDelta: 0.01 });
+    } else if (locationStatus !== 'granted' && !canAskAgain) {
+      Alert.alert('Location is off', 'Allow location access in your settings to see where you are on the map.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Open settings', onPress: () => Linking.openSettings() },
+      ]);
+    } else {
+      Alert.alert('Location unavailable', "We couldn't find your position. Check that location services are on.");
+    }
+  };
 
   // Reload on focus so bars added elsewhere show up without restarting the app.
   useFocusEffect(
@@ -72,7 +89,12 @@ export default function Index() {
         }}
         onReviewBar={(bar) => router.push({ pathname: '/review', params: { barId: bar.bar_id } })}
       />
-      <MapView ref={mapRef} style={styles.map} initialRegion={{
+      <MapView
+        ref={mapRef}
+        style={styles.map}
+        showsUserLocation={locationStatus === 'granted'}
+        showsMyLocationButton={false}
+        initialRegion={{
         latitude: 55.6761,
         longitude: 12.5683,
         latitudeDelta: 0.0922,
@@ -103,13 +125,14 @@ export default function Index() {
           }}
         />
       )}
+      <CurrentLocation status={locationStatus} onPress={handleLocate} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { 
-    
+    flex: 1,
   },
    search:{
     
