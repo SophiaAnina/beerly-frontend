@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { API_URL } from '@/constants/api';
+import { storeDateOfBirth } from '@/lib/dateOfBirth';
 
 export default function Signup() {
   const[name,setName]=useState("")
@@ -59,6 +60,9 @@ export default function Signup() {
         const message = Array.isArray(data?.message) ? data.message.join('\n') : data?.message;
         throw new Error(message ?? `Signup failed (${response.status})`);
       }
+
+      const created = await response.json().catch(() => null);
+      if (created?.id) await storeDateOfBirth(created.id, dateOfBirth);
 
       Alert.alert('Success', 'Account created');
       setName('');

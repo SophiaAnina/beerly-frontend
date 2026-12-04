@@ -10,6 +10,9 @@ import { api, Bar, BarBeer } from '@/lib/api';
 import { BarFilters, cheapestBeerByBar, emptyFilters, filterBars, hasActiveFilters } from '@/lib/barSearch';
 import { useUserLocation } from '@/lib/useUserLocation';
 
+const SEED_CREATOR = 'seed';
+const USER_BAR_PIN_COLOR = '#8E44AD';
+
 export default function Index() {
   const router = useRouter();
   const mapRef = useRef<MapView>(null);
@@ -109,6 +112,7 @@ export default function Index() {
             <Marker
               key={bar.bar_id}
               coordinate={{ latitude, longitude }}
+              pinColor={bar.created_by === SEED_CREATOR ? undefined : USER_BAR_PIN_COLOR}
               onPress={() => setSelectedBar(bar)}
             />
           );

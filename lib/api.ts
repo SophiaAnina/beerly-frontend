@@ -10,6 +10,8 @@ export type Bar = {
   bar_address: string;
   bar_latitude: string;
   bar_longitude: string;
+  // "seed" for the bars that shipped with the database, otherwise the id of the user who added it.
+  created_by: string;
   atmospheres: Atmosphere[];
   characteristics: Characteristic[];
 };
@@ -26,6 +28,14 @@ export type BarReview = {
 
 // GET /bar-reviews/bar/:id doesn't include the bar itself.
 export type BarReviewForBar = Omit<BarReview, 'bar'>;
+
+export type NewBar = {
+  bar_name: string;
+  bar_address: string;
+  bar_latitude: number;
+  bar_longitude: number;
+  created_by: string;
+};
 
 export type NewBarReview = {
   user_id: string;
@@ -97,6 +107,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   getBars: () => request<Bar[]>('/bars'),
   getBar: (id: string) => request<Bar>(`/bars/${id}`),
+  // The backend returns the saved bar without its atmospheres and characteristics.
+  createBar: (bar: NewBar) =>
+    request<Omit<Bar, 'atmospheres' | 'characteristics'>>('/bars', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bar),
+    }),
   getReviewsForBar: (barId: string) => request<BarReviewForBar[]>(`/bar-reviews/bar/${barId}`),
   getAtmospheres: () => request<Atmosphere[]>('/atmospheres'),
   getCharacteristics: () => request<Characteristic[]>('/characteristics'),

@@ -5,6 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { api, Atmosphere, Bar, Characteristic } from '@/lib/api';
 import { addMyReviewId } from '@/lib/myReviews';
 import { ChipSelect, formStyles as styles, StarRating, toggleId, useReviewSubmit } from './shared';
+import AddBar from './AddBar';
 
 const MAX_COMMENT_LENGTH = 200;
 const VISIBLE_BARS = 6;
@@ -113,7 +114,21 @@ export default function BarReviewForm({ barIdParam, onSubmitted }: Props) {
           <Text style={[styles.rowSubtitle, bar.bar_id === barId && styles.selectedText]}>{bar.bar_address}</Text>
         </TouchableOpacity>
       ))}
-      {visibleBars.length === 0 && <Text style={styles.muted}>No bars found</Text>}
+      {visibleBars.length === 0 && (
+        <>
+          <Text style={styles.muted}>No bars found</Text>
+          {barFilter.trim() !== '' && (
+            <AddBar
+              initialName={barFilter}
+              onAdded={(bar) => {
+                setBars((current) => [...current, bar]);
+                setBarId(bar.bar_id);
+                setBarFilter('');
+              }}
+            />
+          )}
+        </>
+      )}
 
       <Text style={styles.label}>Rating</Text>
       <StarRating value={rating} onChange={setRating} />
