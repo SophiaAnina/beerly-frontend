@@ -137,6 +137,7 @@ export default function Index() {
         <BarPopup
           key={selectedBar.bar_id}
           bar={selectedBar}
+          beers={barBeers.filter((b) => b.bar.bar_id === selectedBar.bar_id && b.bar_beer_is_active)}
           onClose={() => setSelectedBar(null)}
           onReview={(bar) => {
             setSelectedBar(null);

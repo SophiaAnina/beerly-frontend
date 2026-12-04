@@ -8,17 +8,15 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 
 import { API_URL } from '@/constants/api';
 import { useAuth } from '@/context/auth';
-import { getStoredDateOfBirth, storeDateOfBirth } from '@/lib/dateOfBirth';
+
 
 const formatDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const isValidDate = (value: string) => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return false;
-  const [year, month, day] = match.slice(1).map(Number);
-  const date = new Date(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day && date <= new Date();
+  
+
+  
 };
 
 export default function Index(){
@@ -58,7 +56,7 @@ export default function Index(){
         setLastName(user.last_name);
         setEmail(user.email);
         setUserId(user.user_id);
-        setDateOfBirth(user.date_of_birth ?? (await getStoredDateOfBirth(user.user_id)) ?? "");
+        setDateOfBirth(user.date_of_birth);
       } catch (error) {
         Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');
       } finally {
@@ -87,7 +85,7 @@ export default function Index(){
   };
 
   const handleSaveChanges = async () => {
-    if (dateOfBirth && !isValidDate(dateOfBirth)) {
+    if (dateOfBirth) {
       Alert.alert('Invalid date', 'Enter your date of birth as YYYY-MM-DD.');
       return;
     }
@@ -119,7 +117,7 @@ export default function Index(){
         throw new Error(message ?? `Could not update profile (${response.status})`);
       }
 
-      if (userId && dateOfBirth) await storeDateOfBirth(userId, dateOfBirth);
+      
       Alert.alert('Success', 'Profile updated successfully');
     } catch (error) {
       Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');

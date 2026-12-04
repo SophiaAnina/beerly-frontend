@@ -7,8 +7,8 @@ import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { API_URL } from '@/constants/api';
-import { storeDateOfBirth } from '@/lib/dateOfBirth';
-
+import { useRouter } from 'expo-router';
+import { useAuth } from '@/context/auth';
 export default function Signup() {
   const[name,setName]=useState("")
   const[lastName,setLastName]=useState("")
@@ -19,6 +19,8 @@ export default function Signup() {
   const[loading, setLoading]=useState(false);
   const[passwordVisible, setPasswordVisible]=useState(false)
   const[repeatPasswordVisible, setRepeatPasswordVisible]=useState(false)
+   const router = useRouter();
+  const { signIn } = useAuth();
   
   const { translateY, handleFocus } = useKeyboardAvoid();
 
@@ -61,17 +63,22 @@ export default function Signup() {
         throw new Error(message ?? `Signup failed (${response.status})`);
       }
 
-      const created = await response.json().catch(() => null);
-      if (created?.id) await storeDateOfBirth(created.id, dateOfBirth);
+      const loginResponse = await fetch(`${API_URL}/users/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password }),
+      });
 
-      Alert.alert('Success', 'Account created');
-      setName('');
-      setLastName('');
-      setDateOfBirth('');
-      setEmail('');
-      setPassword('');
-      setRepeatPassword('');
-      
+      if (!loginResponse.ok) {
+        Alert.alert('Account created', 'Please log in with your new account.');
+        router.replace('/login');
+        return;
+      }
+
+      const { access_token } = await loginResponse.json();
+      await signIn(access_token);
+      router.replace('/(tabs)');
+
     } catch (error) {
       Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');
     } finally {
