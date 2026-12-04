@@ -28,13 +28,27 @@ const normalize = (text: string) =>
 // Cheapest active beer per bar.
 export function cheapestBeerByBar(barBeers: BarBeer[]): Map<string, number> {
   const cheapest = new Map<string, number>();
+  for (const [barId, { min }] of priceRangeByBar(barBeers)) cheapest.set(barId, min);
+  return cheapest;
+}
+
+// Cheapest and most expensive active beer per bar; bars without active beers are left out.
+export function priceRangeByBar(barBeers: BarBeer[]): Map<string, { min: number; max: number }> {
+  const ranges = new Map<string, { min: number; max: number }>();
   for (const barBeer of barBeers) {
     if (!barBeer.bar_beer_is_active) continue;
     const price = Number(barBeer.bar_beer_price);
-    const current = cheapest.get(barBeer.bar.bar_id);
-    if (current === undefined || price < current) cheapest.set(barBeer.bar.bar_id, price);
+    const range = ranges.get(barBeer.bar.bar_id);
+    ranges.set(barBeer.bar.bar_id, {
+      min: range ? Math.min(range.min, price) : price,
+      max: range ? Math.max(range.max, price) : price,
+    });
   }
-  return cheapest;
+  return ranges;
+}
+
+export function formatPriceRange({ min, max }: { min: number; max: number }) {
+  return min === max ? `${min} kr` : `${min}–${max} kr`;
 }
 
 // A bar matches when its name or address contains the query, it has at least one beer at or

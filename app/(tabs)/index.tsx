@@ -1,16 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, StyleSheet } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView from 'react-native-maps';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Search from './components/search';
 import CurrentLocation from './components/currentLocation';
 import { View } from '@/components/Themed';
 import BarPopup from '@/components/BarPopup';
+import PriceMarker from '@/components/PriceMarker';
 import { api, Bar, BarBeer } from '@/lib/api';
-import { BarFilters, cheapestBeerByBar, emptyFilters, filterBars, hasActiveFilters } from '@/lib/barSearch';
+import {
+  BarFilters,
+  cheapestBeerByBar,
+  emptyFilters,
+  filterBars,
+  formatPriceRange,
+  hasActiveFilters,
+  priceRangeByBar,
+} from '@/lib/barSearch';
 import { useUserLocation } from '@/lib/useUserLocation';
 
 const SEED_CREATOR = 'seed';
+const SEED_BAR_PIN_COLOR = '#E5484D';
 const USER_BAR_PIN_COLOR = '#8E44AD';
 
 export default function Index() {
@@ -49,6 +59,7 @@ export default function Index() {
   );
 
   const cheapestByBar = useMemo(() => cheapestBeerByBar(barBeers), [barBeers]);
+  const priceRanges = useMemo(() => priceRangeByBar(barBeers), [barBeers]);
   // Round the most expensive beer up to the next 10 so the slider has a clean upper end.
   const priceCeiling = useMemo(
     () => Math.max(10, Math.ceil(Math.max(0, ...cheapestByBar.values()) / 10) * 10),
@@ -108,11 +119,15 @@ export default function Index() {
           const longitude = parseFloat(bar.bar_longitude);
           if (Number.isNaN(latitude) || Number.isNaN(longitude)) return null;
 
+          const range = priceRanges.get(bar.bar_id);
+          const label = range ? formatPriceRange(range) : undefined;
+          const color = bar.created_by === SEED_CREATOR ? SEED_BAR_PIN_COLOR : USER_BAR_PIN_COLOR;
           return (
-            <Marker
-              key={bar.bar_id}
+            <PriceMarker
+              key={`${bar.bar_id}:${label}:${color}`}
               coordinate={{ latitude, longitude }}
-              pinColor={bar.created_by === SEED_CREATOR ? undefined : USER_BAR_PIN_COLOR}
+              color={color}
+              label={label}
               onPress={() => setSelectedBar(bar)}
             />
           );
