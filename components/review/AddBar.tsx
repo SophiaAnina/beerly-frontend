@@ -12,6 +12,7 @@ const MAX_LENGTH = 100;
 type Props = {
   initialName: string;
   onAdded: (bar: Bar) => void;
+  onInputFocus?: () => void;
 };
 
 type Coordinates = { latitude: number; longitude: number };
@@ -37,7 +38,7 @@ async function currentPosition(): Promise<Coordinates | null> {
 }
 
 // Shown when a bar search has no match: saves a new row in the backend's bar table.
-export default function AddBar({ initialName, onAdded }: Props) {
+export default function AddBar({ initialName, onAdded, onInputFocus }: Props) {
   const { token, signOut } = useAuth();
   const [name, setName] = useState(initialName.trim());
   const [address, setAddress] = useState('');
@@ -105,6 +106,7 @@ export default function AddBar({ initialName, onAdded }: Props) {
         placeholderTextColor="#596CFF80"
         value={name}
         onChangeText={setName}
+        onFocus={onInputFocus}
         maxLength={MAX_LENGTH}
       />
 
@@ -115,6 +117,7 @@ export default function AddBar({ initialName, onAdded }: Props) {
         placeholderTextColor="#596CFF80"
         value={address}
         onChangeText={setAddress}
+        onFocus={onInputFocus}
         maxLength={MAX_LENGTH}
       />
 

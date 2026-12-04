@@ -9,9 +9,9 @@ import { ChipSelect, formStyles as styles, StarRating, toggleId, useReviewSubmit
 const MAX_COMMENT_LENGTH = 200;
 const VISIBLE_BEERS = 6;
 
-type Props = { onSubmitted: () => void };
+type Props = { onSubmitted: () => void; onInputFocus?: () => void };
 
-export default function BeerReviewForm({ onSubmitted }: Props) {
+export default function BeerReviewForm({ onSubmitted, onInputFocus }: Props) {
   const { submitting, submit } = useReviewSubmit();
 
   const [barBeers, setBarBeers] = useState<BarBeer[]>([]);
@@ -89,6 +89,7 @@ export default function BeerReviewForm({ onSubmitted }: Props) {
         placeholderTextColor="#596CFF80"
         value={filter}
         onChangeText={setFilter}
+        onFocus={onInputFocus}
         autoCorrect={false}
       />
       {visibleBarBeers.map((barBeer) => {
@@ -119,6 +120,7 @@ export default function BeerReviewForm({ onSubmitted }: Props) {
         placeholderTextColor="#596CFF80"
         value={comment}
         onChangeText={setComment}
+        onFocus={onInputFocus}
         maxLength={MAX_COMMENT_LENGTH}
         multiline
       />

@@ -14,9 +14,10 @@ type Props = {
   // A bar chosen from the map arrives from the route.
   barIdParam?: string;
   onSubmitted: () => void;
+  onInputFocus?: () => void;
 };
 
-export default function BarReviewForm({ barIdParam, onSubmitted }: Props) {
+export default function BarReviewForm({ barIdParam, onSubmitted, onInputFocus }: Props) {
   const { submitting, submit } = useReviewSubmit();
 
   const [bars, setBars] = useState<Bar[]>([]);
@@ -103,6 +104,7 @@ export default function BarReviewForm({ barIdParam, onSubmitted }: Props) {
         placeholderTextColor="#596CFF80"
         value={barFilter}
         onChangeText={setBarFilter}
+        onFocus={onInputFocus}
         autoCorrect={false}
       />
       {visibleBars.map((bar) => (
@@ -120,6 +122,7 @@ export default function BarReviewForm({ barIdParam, onSubmitted }: Props) {
           {barFilter.trim() !== '' && (
             <AddBar
               initialName={barFilter}
+              onInputFocus={onInputFocus}
               onAdded={(bar) => {
                 setBars((current) => [...current, bar]);
                 setBarId(bar.bar_id);
@@ -140,6 +143,7 @@ export default function BarReviewForm({ barIdParam, onSubmitted }: Props) {
         placeholderTextColor="#596CFF80"
         value={comment}
         onChangeText={setComment}
+        onFocus={onInputFocus}
         maxLength={MAX_COMMENT_LENGTH}
         multiline
       />

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { Animated, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+
+import useKeyboardAvoid from '../(onboarding)/components/keyboardAvoid';
 
 import BarReviewForm from '@/components/review/BarReviewForm';
 import BeerReviewForm from '@/components/review/BeerReviewForm';
@@ -12,6 +14,7 @@ export default function Review() {
   const router = useRouter();
   const { barId } = useLocalSearchParams<{ barId?: string }>();
   const [kind, setKind] = useState<Kind>('bar');
+  const { translateY, handleFocus } = useKeyboardAvoid();
 
   // A bar picked on the map means a bar review.
   const [lastBarId, setLastBarId] = useState(barId);
@@ -26,6 +29,7 @@ export default function Review() {
   };
 
   return (
+    <Animated.View style={[styles.container, { transform: [{ translateY }] }]}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.subtitle}>NEW REVIEW</Text>
       <Text style={styles.title}>{kind === 'bar' ? 'Review a bar' : 'Review a beer'}</Text>
@@ -50,12 +54,13 @@ export default function Review() {
 
       {/* Both forms stay mounted so switching tabs doesn't discard what was typed. */}
       <View style={[styles.form, kind !== 'bar' && styles.hidden]}>
-        <BarReviewForm barIdParam={barId} onSubmitted={() => handleSubmitted('bar')} />
+        <BarReviewForm barIdParam={barId} onSubmitted={() => handleSubmitted('bar')} onInputFocus={handleFocus} />
       </View>
       <View style={[styles.form, kind !== 'beer' && styles.hidden]}>
-        <BeerReviewForm onSubmitted={() => handleSubmitted('beer')} />
+        <BeerReviewForm onSubmitted={() => handleSubmitted('beer')} onInputFocus={handleFocus} />
       </View>
     </ScrollView>
+            </Animated.View>
   );
 }
 
