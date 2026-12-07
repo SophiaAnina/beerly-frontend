@@ -4,77 +4,75 @@ export type BarFilters = {
   query: string;
   atmosphereIds: string[];
   characteristicIds: string[];
-  // Highest accepted price per beer; null means any price.
+  beerTypeIds: string[];
   maxPrice: number | null;
 };
+export type PriceRange = { min: number; max: number };
 
-export const emptyFilters: BarFilters = { query: '', atmosphereIds: [], characteristicIds: [], maxPrice: null };
+export const emptyFilters: BarFilters = { query: '', atmosphereIds: [], characteristicIds: [], beerTypeIds: [], maxPrice: null };
 
-export const hasActiveFilters = (filters: BarFilters) =>
-  filters.query.trim() !== '' ||
-  filters.atmosphereIds.length > 0 ||
-  filters.characteristicIds.length > 0 ||
-  filters.maxPrice !== null;
+export const hasActiveFilters = (f: BarFilters) =>
+  f.query.trim() !== '' ||
+  f.atmosphereIds.length > 0 ||
+  f.characteristicIds.length > 0 ||
+  f.beerTypeIds.length > 0 ||
+  f.maxPrice !== null;
 
-// Case- and accent-insensitive so "olbar" finds "Ølbaren".
-const normalize = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ø/g, 'o')
-    .replace(/æ/g, 'ae');
-
-// Cheapest active beer per bar.
-export function cheapestBeerByBar(barBeers: BarBeer[]): Map<string, number> {
-  const cheapest = new Map<string, number>();
-  for (const [barId, { min }] of priceRangeByBar(barBeers)) cheapest.set(barId, min);
-  return cheapest;
+// Beer types currently served at each bar (inactive beers don't count).
+export function beerTypesByBar(barBeers: BarBeer[]): Map<string, Set<string>> {
+  const types = new Map<string, Set<string>>();
+  for (const { bar, beer, bar_beer_is_active } of barBeers) {
+    if (!bar_beer_is_active || !beer.beer_type) continue;
+    const set = types.get(bar.bar_id) ?? new Set<string>();
+    set.add(beer.beer_type.beer_type_id);
+    types.set(bar.bar_id, set);
+  }
+  return types;
 }
 
-// Cheapest and most expensive active beer per bar; bars without active beers are left out.
-export function priceRangeByBar(barBeers: BarBeer[]): Map<string, { min: number; max: number }> {
-  const ranges = new Map<string, { min: number; max: number }>();
-  for (const barBeer of barBeers) {
-    if (!barBeer.bar_beer_is_active) continue;
-    const price = Number(barBeer.bar_beer_price);
-    const range = ranges.get(barBeer.bar.bar_id);
-    ranges.set(barBeer.bar.bar_id, {
-      min: range ? Math.min(range.min, price) : price,
-      max: range ? Math.max(range.max, price) : price,
+export function priceRangeByBar(barBeers: BarBeer[]): Map<string, PriceRange> {
+  const ranges = new Map<string, PriceRange>();
+  for (const { bar, bar_beer_price, bar_beer_is_active } of barBeers) {
+    if (!bar_beer_is_active) continue;
+    const range = ranges.get(bar.bar_id);
+    ranges.set(bar.bar_id, {
+      min: Math.min(range?.min ?? Infinity, bar_beer_price),
+      max: Math.max(range?.max ?? -Infinity, bar_beer_price),
     });
   }
   return ranges;
 }
 
-export function formatPriceRange({ min, max }: { min: number; max: number }) {
-  return min === max ? `${min} kr` : `${min}–${max} kr`;
+// Names of the beers currently served at each bar (inactive beers don't count).
+export function beerNamesByBar(barBeers: BarBeer[]): Map<string, string[]> {
+  const names = new Map<string, string[]>();
+  for (const { bar, beer, bar_beer_is_active } of barBeers) {
+    if (!bar_beer_is_active) continue;
+    const list = names.get(bar.bar_id) ?? [];
+    if (!list.includes(beer.beer_name)) list.push(beer.beer_name);
+    names.set(bar.bar_id, list);
+  }
+  return names;
 }
 
-// A bar matches when its name or address contains the query, it has at least one beer at or
-// under the price limit, and, for each filter group, it has at least one of the selected options.
-// Groups are combined with AND.
-export function filterBars(bars: Bar[], filters: BarFilters, cheapestByBar: Map<string, number>): Bar[] {
-  const query = normalize(filters.query.trim());
+export const cheapestBeerByBar = (barBeers: BarBeer[]) =>
+  new Map([...priceRangeByBar(barBeers)].map(([id, range]) => [id, range.min]));
 
-  return bars.filter((bar) => {
-    if (query && !normalize(`${bar.bar_name} ${bar.bar_address}`).includes(query)) return false;
-    if (filters.maxPrice !== null) {
-      const cheapest = cheapestByBar.get(bar.bar_id);
-      if (cheapest === undefined || cheapest > filters.maxPrice) return false;
-    }
-    if (
-      filters.atmosphereIds.length &&
-      !bar.atmospheres.some((atmosphere) => filters.atmosphereIds.includes(atmosphere.atmosphere_id))
-    ) {
-      return false;
-    }
-    if (
-      filters.characteristicIds.length &&
-      !bar.characteristics.some((characteristic) => filters.characteristicIds.includes(characteristic.characteristic_id))
-    ) {
-      return false;
-    }
-    return true;
-  });
+export const formatPriceRange = ({ min, max }: PriceRange) => (min === max ? `${min} kr` : `${min}-${max} kr`);
+
+export function filterBars(
+  bars: Bar[],
+  filters: BarFilters,
+  cheapest: Map<string, number>,
+  beerTypes: Map<string, Set<string>>,
+): Bar[] {
+  const query = filters.query.trim().toLowerCase();
+  return bars.filter(
+    (bar) =>
+      `${bar.bar_name} ${bar.bar_address}`.toLowerCase().includes(query) &&
+      filters.atmosphereIds.every((id) => bar.atmospheres.some((a) => a.atmosphere_id === id)) &&
+      filters.characteristicIds.every((id) => bar.characteristics.some((c) => c.characteristic_id === id)) &&
+      filters.beerTypeIds.every((id) => beerTypes.get(bar.bar_id)?.has(id)) &&
+      (filters.maxPrice === null || (cheapest.get(bar.bar_id) ?? Infinity) <= filters.maxPrice),
+  );
 }

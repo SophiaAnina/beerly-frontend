@@ -1,9 +1,9 @@
 import { SymbolView } from "expo-symbols";
 import Slider from "@react-native-community/slider";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TextInput, View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
-import { api, Atmosphere, Bar, BarReview, Characteristic } from "@/lib/api";
-import { BarFilters, emptyFilters, hasActiveFilters } from "@/lib/barSearch";
+import { api, Atmosphere, Bar, BarBeer, BarReview, BeerType, Characteristic } from "@/lib/api";
+import { BarFilters, beerNamesByBar, emptyFilters, hasActiveFilters } from "@/lib/barSearch";
 
 const BLUE = '#596CFF';
 const RECENT_REVIEWS = 3;
@@ -11,24 +11,28 @@ const RECENT_REVIEWS = 3;
 type SearchProps = {
     onChange: (filters: BarFilters) => void;
     results: Bar[];
+    barBeers: BarBeer[];
     // Upper end of the price slider, derived from the beers' prices.
     priceCeiling: number;
     onSelectBar: (bar: Bar) => void;
     onReviewBar: (bar: Bar) => void;
 };
 
-export default function Search({ onChange, results, priceCeiling, onSelectBar, onReviewBar }: SearchProps){
+export default function Search({ onChange, results, barBeers, priceCeiling, onSelectBar, onReviewBar }: SearchProps){
     const [filters, setFilters] = useState<BarFilters>(emptyFilters);
     const [panelOpen, setPanelOpen] = useState(false);
     const [atmospheres, setAtmospheres] = useState<Atmosphere[]>([]);
     const [characteristics, setCharacteristics] = useState<Characteristic[]>([]);
+    const [beerTypes, setBeerTypes] = useState<BeerType[]>([]);
     const [recentReviews, setRecentReviews] = useState<BarReview[]>([]);
     const [priceDraft, setPriceDraft] = useState<number | null>(null);
+    const beerNames = useMemo(() => beerNamesByBar(barBeers), [barBeers]);
 
     // The filter options come from the backend.
     useEffect(() => {
         api.getAtmospheres().then(setAtmospheres).catch(() => {});
         api.getCharacteristics().then(setCharacteristics).catch(() => {});
+        api.getBeerTypes().then(setBeerTypes).catch(() => {});
     }, []);
 
     const openPanel = () => {
@@ -44,7 +48,10 @@ export default function Search({ onChange, results, priceCeiling, onSelectBar, o
 
     const toggle = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
     const activeCount =
-        filters.atmosphereIds.length + filters.characteristicIds.length + (filters.maxPrice !== null ? 1 : 0);
+        filters.atmosphereIds.length +
+        filters.characteristicIds.length +
+        filters.beerTypeIds.length +
+        (filters.maxPrice !== null ? 1 : 0);
     const sliderValue = priceDraft ?? filters.maxPrice ?? priceCeiling;
 
     const searchPill = (
@@ -129,6 +136,21 @@ export default function Search({ onChange, results, priceCeiling, onSelectBar, o
                             })}
                         </View>
 
+                        <Text style={styles.sectionTitle}>Beer type</Text>
+                        <View style={styles.pills}>
+                            {beerTypes.map((beerType) => {
+                                const selected = filters.beerTypeIds.includes(beerType.beer_type_id);
+                                return (
+                                    <TouchableOpacity
+                                        key={beerType.beer_type_id}
+                                        style={[styles.pill, selected && styles.pillSelected]}
+                                        onPress={() => update({ ...filters, beerTypeIds: toggle(filters.beerTypeIds, beerType.beer_type_id) })}>
+                                        <Text style={[styles.pillText, selected && styles.pillTextSelected]}>{beerType.beer_type_name}</Text>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+
                         <View style={styles.priceHeader}>
                             <Text style={styles.sectionTitle}>Price per beer</Text>
                             <Text style={styles.priceValue}>{sliderValue >= priceCeiling ? 'Any price' : `Up to ${sliderValue} kr`}</Text>
@@ -205,19 +227,27 @@ export default function Search({ onChange, results, priceCeiling, onSelectBar, o
           {results.length === 0 ? 'No bars match your search' : `${results.length} ${results.length === 1 ? 'bar' : 'bars'} found`}
         </Text>
         <ScrollView keyboardShouldPersistTaps='handled' nestedScrollEnabled>
-          {results.map((bar) => (
+          {results.map((bar) => {
+            const beers = beerNames.get(bar.bar_id);
+            return (
             <TouchableOpacity key={bar.bar_id} style={styles.resultRow} onPress={() => onSelectBar(bar)}>
               <View style={styles.resultInfo}>
                 <Text style={styles.resultName}>{bar.bar_name}</Text>
                 <Text style={styles.resultMeta} numberOfLines={1}>
                   {[bar.bar_address, ...bar.atmospheres.map((a) => a.atmosphere_name)].join(' · ')}
                 </Text>
+                {beers && beers.length > 0 && (
+                  <Text style={styles.resultBeers} numberOfLines={2}>
+                    🍺 {beers.join(' · ')}
+                  </Text>
+                )}
               </View>
               <TouchableOpacity onPress={() => onReviewBar(bar)} hitSlop={8}>
                 <Text style={styles.resultReview}>Review</Text>
               </TouchableOpacity>
             </TouchableOpacity>
-          ))}
+            );
+          })}
         </ScrollView>
       </View>
     )}
@@ -470,6 +500,11 @@ const styles = StyleSheet.create({
  resultMeta:{
   color:'grey',
   fontSize:12,
+ },
+ resultBeers:{
+  color:BLUE,
+  fontSize:12,
+  marginTop:2,
  },
  resultReview:{
   color:'#596CFF',

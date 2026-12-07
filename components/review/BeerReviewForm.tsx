@@ -63,7 +63,6 @@ export default function BeerReviewForm({ onSubmitted, onInputFocus }: Props) {
     submit(
       async (userId) => {
         const review = await api.createBeerReview({
-          user_id: userId,
           bar_beer_id: barBeerId,
           beer_rating: rating,
           ...(trimmedComment ? { beer_comment: trimmedComment } : {}),

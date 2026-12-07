@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import { api, ApiError, Bar } from '@/lib/api';
 import { useAuth } from '@/context/auth';
 import { formStyles as styles } from './shared';
+import AddressAutofill from './AddressAutofill';
 
 // Matches the length of the bar table's name and address columns.
 const MAX_LENGTH = 100;
@@ -42,24 +43,23 @@ export default function AddBar({ initialName, onAdded, onInputFocus }: Props) {
   const { token, signOut } = useAuth();
   const [name, setName] = useState(initialName.trim());
   const [address, setAddress] = useState('');
+  const [picked, setPicked] = useState<(Coordinates & { text: string }) | null>(null);
   const [saving, setSaving] = useState(false);
 
   const save = async (position: Coordinates) => {
     if (!token) return;
     setSaving(true);
     try {
-      const userId = await api.getMyUserId(token);
       const created = await api.createBar({
         bar_name: name.trim(),
         bar_address: address.trim(),
         bar_latitude: position.latitude,
         bar_longitude: position.longitude,
-        created_by: userId,
       });
       onAdded({ ...created, atmospheres: [], characteristics: [] });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        await signOut();
+        Alert.alert('Error', error instanceof Error ? error.message : 'Api error');
         return;
       }
       Alert.alert('Error', error instanceof Error ? error.message : 'Could not add the bar');
@@ -73,7 +73,8 @@ export default function AddBar({ initialName, onAdded, onInputFocus }: Props) {
     if (!address.trim()) return Alert.alert('Missing address', 'Enter the address so the bar can be placed on the map.');
 
     setSaving(true);
-    const position = await geocode(address.trim());
+    // A suggestion from the autofill already carries coordinates, so only typed addresses are geocoded.
+    const position = picked?.text === address.trim() ? picked : await geocode(address.trim());
     setSaving(false);
 
     if (position) return save(position);
@@ -111,11 +112,10 @@ export default function AddBar({ initialName, onAdded, onInputFocus }: Props) {
       />
 
       <Text style={styles.label}>Address</Text>
-      <TextInput
-        style={styles.input}
+      <AddressAutofill
         placeholder="Street, number, city"
-        placeholderTextColor="#596CFF80"
         value={address}
+        onSelect={setPicked}
         onChangeText={setAddress}
         onFocus={onInputFocus}
         maxLength={MAX_LENGTH}

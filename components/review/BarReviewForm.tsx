@@ -77,7 +77,6 @@ export default function BarReviewForm({ barIdParam, onSubmitted, onInputFocus }:
     submit(
       async (userId) => {
         const review = await api.createReview({
-          user_id: userId,
           bar_id: barId,
           bar_rating: rating,
           ...(trimmedComment ? { bar_comment: trimmedComment } : {}),

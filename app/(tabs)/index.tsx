@@ -10,6 +10,7 @@ import PriceMarker from '@/components/PriceMarker';
 import { api, Bar, BarBeer } from '@/lib/api';
 import {
   BarFilters,
+  beerTypesByBar,
   cheapestBeerByBar,
   emptyFilters,
   filterBars,
@@ -21,7 +22,7 @@ import { useUserLocation } from '@/lib/useUserLocation';
 
 const SEED_CREATOR = 'seed';
 const SEED_BAR_PIN_COLOR = '#E5484D';
-const USER_BAR_PIN_COLOR = '#8E44AD';
+const USER_BAR_PIN_COLOR = '#596CFF';
 
 export default function Index() {
   const router = useRouter();
@@ -49,12 +50,15 @@ export default function Index() {
   // Reload on focus so bars added elsewhere show up without restarting the app.
   useFocusEffect(
     useCallback(() => {
-      api
-        .getBars()
-        .then(setBars)
-        .catch((error) => Alert.alert('Error', error instanceof Error ? error.message : 'Could not load bars'));
-      // Only needed for the price filter, so a failure just disables it.
-      api.getBarBeers().then(setBarBeers).catch(() => {});
+      (async () => {
+        try {
+          setBars(await api.getBars());
+        } catch (error) {
+          Alert.alert('Error', error instanceof Error ? error.message : 'Could not load bars');
+        }
+        // Only needed for prices and the price filter, so a failure just hides them.
+        setBarBeers(await api.getBarBeers().catch(() => []));
+      })();
     }, []),
   );
 
@@ -67,7 +71,11 @@ export default function Index() {
   );
 
   const filtering = hasActiveFilters(filters);
-  const visibleBars = useMemo(() => filterBars(bars, filters, cheapestByBar), [bars, filters, cheapestByBar]);
+  const beerTypes = useMemo(() => beerTypesByBar(barBeers), [barBeers]);
+  const visibleBars = useMemo(
+    () => filterBars(bars, filters, cheapestByBar, beerTypes),
+    [bars, filters, cheapestByBar, beerTypes],
+  );
   const visibleKey = visibleBars.map((bar) => bar.bar_id).join(',');
 
   // Move the map to the matching bars whenever the search results change.
@@ -94,12 +102,14 @@ export default function Index() {
       <Search
         onChange={setFilters}
         results={visibleBars}
+        barBeers={barBeers}
         priceCeiling={priceCeiling}
         onSelectBar={(bar) => {
           const latitude = parseFloat(bar.bar_latitude);
           const longitude = parseFloat(bar.bar_longitude);
           if (Number.isNaN(latitude) || Number.isNaN(longitude)) return;
           mapRef.current?.animateToRegion({ latitude, longitude, latitudeDelta: 0.005, longitudeDelta: 0.005 });
+          setSelectedBar(bar);
         }}
         onReviewBar={(bar) => router.push({ pathname: '/review', params: { barId: bar.bar_id } })}
       />

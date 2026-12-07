@@ -6,9 +6,10 @@ import { useAuth } from "@/context/auth";
 import { Text } from "@/components/Themed";
 import { StyleSheet } from "react-native";
 import { useFocusEffect, useRouter } from 'expo-router';
-import { getMyBeerReviewIds, getMyReviewIds } from "@/lib/myReviews";
+
 import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
+import { getMyBeerReviewIds, getMyReviewIds } from "@/lib/myReviews";
 export default function Profile(){
     const { token, signOut } = useAuth();
      const colorScheme = useColorScheme();

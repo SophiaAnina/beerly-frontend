@@ -41,7 +41,7 @@ export async function loadMyBeerReviews(userId: string): Promise<MyBeerReview[]>
     Promise.all(ids.map((id) => api.getBeerReview(id))),
     api.getBarBeers(),
   ]);
-  const barBeerById = new Map(barBeers.map((barBeer) => [barBeer.bar_beer_id, barBeer]));
+  const barBeerById = new Map(barBeers.map((barBeer) => [barBeer.bar_beer_id, barBeer])); 
 
   return reviews
     .filter((review): review is BeerReview => review !== null)
