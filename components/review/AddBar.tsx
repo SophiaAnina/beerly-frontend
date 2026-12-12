@@ -38,6 +38,21 @@ async function currentPosition(): Promise<Coordinates | null> {
   }
 }
 
+async function currentAddress(): Promise<(Coordinates & { text: string }) | null> {
+  const position = await currentPosition();
+  if (!position) return null;
+  try {
+    const [place] = await Location.reverseGeocodeAsync(position);
+    if (!place) return null;
+    const street = [place.street ?? place.name, place.streetNumber].filter(Boolean).join(' ');
+    const city = [place.postalCode, place.city ?? place.subregion].filter(Boolean).join(' ');
+    const text = [street, city].filter(Boolean).join(', ');
+    return text ? { ...position, text } : null;
+  } catch {
+    return null;
+  }
+}
+
 // Shown when a bar search has no match: saves a new row in the backend's bar table.
 export default function AddBar({ initialName, onAdded, onInputFocus }: Props) {
   const { token, signOut } = useAuth();
@@ -45,6 +60,19 @@ export default function AddBar({ initialName, onAdded, onInputFocus }: Props) {
   const [address, setAddress] = useState('');
   const [picked, setPicked] = useState<(Coordinates & { text: string }) | null>(null);
   const [saving, setSaving] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [filledAddress, setFilledAddress] = useState('');
+
+  const fillFromLocation = async () => {
+    setLocating(true);
+    const here = await currentAddress();
+    setLocating(false);
+    if (!here) return Alert.alert('Location unavailable', 'Allow location access or type the address instead.');
+    const text = here.text.slice(0, MAX_LENGTH);
+    setFilledAddress(text);
+    setAddress(text);
+    setPicked({ ...here, text });
+  };
 
   const save = async (position: Coordinates) => {
     if (!token) return;
@@ -119,7 +147,15 @@ export default function AddBar({ initialName, onAdded, onInputFocus }: Props) {
         onChangeText={setAddress}
         onFocus={onInputFocus}
         maxLength={MAX_LENGTH}
+        filledValue={filledAddress}
       />
+      <TouchableOpacity onPress={fillFromLocation} disabled={locating || saving} style={{ marginTop: 8 }}>
+        {locating ? (
+          <ActivityIndicator color="#596CFF" />
+        ) : (
+          <Text style={{ color: '#596CFF', fontWeight: '700' }}>Use my current location</Text>
+        )}
+      </TouchableOpacity>
 
       <TouchableOpacity
         onPress={handleAdd}

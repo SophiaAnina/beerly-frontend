@@ -171,8 +171,8 @@ const styles = StyleSheet.create({
   stars: { fontSize: 24, color: '#FFB400', marginTop: 8 },
   starsOff: { color: '#ddd' },
   comment: { color: 'black', marginTop: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  chip: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#596CFF', borderRadius: 20, paddingVertical: 3, paddingHorizontal: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 ,backgroundColor:'white'},
+  chip: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#596CFF', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 20 },
   chipText: { color: '#596CFF', fontSize: 12, fontWeight: '600' },
   date: { color: 'grey', fontSize: 12, marginTop: 10 },
 });
