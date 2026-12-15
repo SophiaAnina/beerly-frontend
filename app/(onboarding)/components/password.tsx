@@ -51,8 +51,7 @@ inputContainer:{
     paddingLeft:20,
     fontWeight:'700',
     paddingHorizontal:15,
-    width:'90%',
-     
+    width:'90%',  
  },
  icon:{
   marginVertical:'auto',

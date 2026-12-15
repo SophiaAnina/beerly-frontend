@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { API_URL } from '@/constants/api';
-
+import { useRouter } from 'expo-router';
 export default function Signup() {
   const[name,setName]=useState("")
   const[lastName,setLastName]=useState("")
@@ -18,6 +18,7 @@ export default function Signup() {
   const[loading, setLoading]=useState(false);
   const[passwordVisible, setPasswordVisible]=useState(false)
   const[repeatPasswordVisible, setRepeatPasswordVisible]=useState(false)
+   const router = useRouter();
   
   const { translateY, handleFocus } = useKeyboardAvoid();
 
@@ -60,14 +61,11 @@ export default function Signup() {
         throw new Error(message ?? `Signup failed (${response.status})`);
       }
 
-      Alert.alert('Success', 'Account created');
-      setName('');
-      setLastName('');
-      setDateOfBirth('');
-      setEmail('');
-      setPassword('');
-      setRepeatPassword('');
-      
+      Alert.alert(
+        'Verify your email',
+        `We sent a verification link to ${email.trim()}. Open it to activate your account, then log in.`,
+      );
+      router.replace('/login');
     } catch (error) {
       Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');
     } finally {
@@ -140,30 +138,30 @@ export default function Signup() {
             size={30}           
         />
           </TouchableOpacity>
-        </View>
+      </View>
 
-        <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.passwordInput}
-          placeholderTextColor={'#596CFF80'}
-          placeholder='Repeat your password'
-          secureTextEntry={!passwordVisible}
-          onFocus={handleFocus}
-           value={repeatPassword}
-           onChangeText={setRepeatPassword}/>
-          <TouchableOpacity onPress={() => setRepeatPasswordVisible(!repeatPasswordVisible)}>
-          <SymbolView
-            style={styles.eyeIcon}
-            name={{
-            ios: repeatPasswordVisible ? 'eye' : 'eye.slash',
-            android: repeatPasswordVisible ? 'visibility' : 'visibility_off',
-            web: repeatPasswordVisible ? 'visibility' : 'visibility_off',
-            }}
-            tintColor='black'
-            size={30}           
-        />
-          </TouchableOpacity>
-        </View>
+      <View style={styles.inputContainer}>
+      <TextInput
+        style={styles.passwordInput}
+        placeholderTextColor={'#596CFF80'}
+        placeholder='Repeat your password'
+        secureTextEntry={!repeatPasswordVisible}
+        onFocus={handleFocus}
+          value={repeatPassword}
+          onChangeText={setRepeatPassword}/>
+        <TouchableOpacity onPress={() => setRepeatPasswordVisible(!repeatPasswordVisible)}>
+        <SymbolView
+          style={styles.eyeIcon}
+          name={{
+          ios: repeatPasswordVisible ? 'eye' : 'eye.slash',
+          android: repeatPasswordVisible ? 'visibility' : 'visibility_off',
+          web: repeatPasswordVisible ? 'visibility' : 'visibility_off',
+          }}
+          tintColor='black'
+          size={30}           
+      />
+        </TouchableOpacity>
+      </View>
 
       <TouchableOpacity onPress={handleSignup} style={styles.Button}>
           <Text style={styles.buttonText}>Sign up</Text>
@@ -179,6 +177,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     paddingVertical:'10%',
     backgroundColor:'#ddd',
+    
     
   },
   authSection:{
