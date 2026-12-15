@@ -125,6 +125,48 @@ export default function Index(){
       setLoading(false);
     }
   }
+
+  const deleteAccount = async () => {
+    if (!userId) return;
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/users/${userId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (response.status === 401) {
+        await signOut();
+        return;
+      }
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        const message = Array.isArray(data?.message) ? data.message.join('\n') : data?.message;
+        throw new Error(message ?? `Could not delete account (${response.status})`);
+      }
+
+      await signOut();
+    } catch (error) {
+      Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    const message = 'This will permanently delete your account. This cannot be undone.';
+    // Alert.alert buttons are not supported on web.
+    if (Platform.OS === 'web') {
+      if (window.confirm(message)) deleteAccount();
+      return;
+    }
+    Alert.alert('Delete account', message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: deleteAccount },
+    ]);
+  };
+
     return (
     <View style={styles.container}>
       <Text style={styles.subtitle}>ACCOUNT SETTINGS</Text>
@@ -202,6 +244,9 @@ export default function Index(){
       </TouchableOpacity>
       <TouchableOpacity onPress={handleSaveChanges} style={styles.Button}>
           <Text style={styles.buttonText}>Save changes</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={handleDeleteAccount} disabled={loading || !userId} style={styles.deleteButton}>
+          <Text style={styles.deleteButtonText}>Delete account</Text>
       </TouchableOpacity>
       </Animated.View>     
     </View>
@@ -300,6 +345,19 @@ const styles = StyleSheet.create({
   buttonText:{
     textAlign:'center',
     color:'white',
+    fontSize:14,
+    fontWeight:'700'
+  },
+  deleteButton:{
+    borderWidth:1,
+    borderColor:'#D32F2F',
+    paddingVertical:16,
+    borderRadius:20,
+    marginBottom:30,
+  },
+  deleteButtonText:{
+    textAlign:'center',
+    color:'#D32F2F',
     fontSize:14,
     fontWeight:'700'
   },

@@ -19,7 +19,11 @@ import {
   priceRangeByBar,
 } from '@/lib/barSearch';
 import { useUserLocation } from '@/lib/useUserLocation';
+import { fetchBarsInRegion, MapRegion, PlaceBar } from '@/lib/apiBar';
 
+// Skip the lookup when zoomed out so far that the 50-place limit would cover a random sample.
+const MAX_PLACES_LATITUDE_DELTA = 0.15;
+const PLACE_PIN_COLOR = '#9AA0B4';
 const SEED_CREATOR = 'seed';
 const SEED_BAR_PIN_COLOR = '#E5484D';
 const USER_BAR_PIN_COLOR = '#596CFF';
@@ -32,6 +36,21 @@ export default function Index() {
   const [barBeers, setBarBeers] = useState<BarBeer[]>([]);
   const [filters, setFilters] = useState<BarFilters>(emptyFilters);
   const [selectedBar, setSelectedBar] = useState<Bar | null>(null);
+  const [places, setPlaces] = useState<PlaceBar[]>([]);
+  const placesRequest = useRef<AbortController | null>(null);
+
+  // Load nearby bars from Geoapify for the visible map area, replacing any request still in flight.
+  const loadPlaces = async (region: MapRegion) => {
+    placesRequest.current?.abort();
+    if (region.latitudeDelta > MAX_PLACES_LATITUDE_DELTA) return setPlaces([]);
+    const controller = new AbortController();
+    placesRequest.current = controller;
+    try {
+      setPlaces(await fetchBarsInRegion(region, controller.signal));
+    } catch {
+      // Aborted or offline: keep the pins we already have.
+    }
+  };
 
   const handleLocate = async () => {
     const position = await locate();
@@ -72,10 +91,16 @@ export default function Index() {
 
   const filtering = hasActiveFilters(filters);
   const beerTypes = useMemo(() => beerTypesByBar(barBeers), [barBeers]);
+  
   const visibleBars = useMemo(
     () => filterBars(bars, filters, cheapestByBar, beerTypes),
     [bars, filters, cheapestByBar, beerTypes],
   );
+  // Beerly's own bars already have pins, so only show Geoapify places it doesn't know by name.
+  const extraPlaces = useMemo(() => {
+    const known = new Set(bars.map((bar) => bar.bar_name.trim().toLowerCase()));
+    return places.filter((place) => !known.has(place.name.trim().toLowerCase()));
+  }, [places, bars]);
   const visibleKey = visibleBars.map((bar) => bar.bar_id).join(',');
 
   // Move the map to the matching bars whenever the search results change.
@@ -118,12 +143,24 @@ export default function Index() {
         style={styles.map}
         showsUserLocation={locationStatus === 'granted'}
         showsMyLocationButton={false}
+        onMapReady={() => loadPlaces({ latitude: 55.6761, longitude: 12.5683, latitudeDelta: 0.0922, longitudeDelta: 0.0421 })}
+        onRegionChangeComplete={loadPlaces}
         initialRegion={{
         latitude: 55.6761,
         longitude: 12.5683,
         latitudeDelta: 0.0922,
         longitudeDelta: 0.0421,      
       }}>
+        
+        {!filtering &&
+          extraPlaces.map((place) => (
+            <PriceMarker
+              key={place.id}
+              coordinate={{ latitude: place.latitude, longitude: place.longitude }}
+              color={PLACE_PIN_COLOR}
+              onPress={() => Alert.alert(place.name, place.address)}
+            />
+          ))}
         {visibleBars.map((bar) => {
           const latitude = parseFloat(bar.bar_latitude);
           const longitude = parseFloat(bar.bar_longitude);

@@ -17,6 +17,20 @@ export default function Login() {
   const[passwordVisible, setPasswordVisible]=useState(false)
   const[loading, setLoading]=useState(false)
   
+  const resendVerification = async () => {
+    try {
+      const response = await fetch(`${API_URL}/users/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email }),
+      });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      Alert.alert('Email sent', 'Check your inbox for a new verification link.');
+    } catch (error) {
+      Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');
+    }
+  };
+
   const handleLogin = async () => {
     setLoading(true);
     try{
@@ -25,6 +39,13 @@ export default function Login() {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({email: email, password: password})
       });
+     if (response.status === 403) {
+      Alert.alert('Email not verified', 'Please verify your email before logging in.', [
+        { text: 'Resend email', onPress: resendVerification },
+        { text: 'OK', style: 'cancel' },
+      ]);
+      return;
+     }
      if (!response.ok){
       const data = await response.json().catch(() => null);
       const message = Array.isArray(data?.message) ? data.message.join('\n') : data?.message;

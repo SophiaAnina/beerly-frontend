@@ -69,7 +69,7 @@ export default function Search({ onChange, results, barBeers, priceCeiling, onSe
             <TextInput
             style={styles.input}          
             placeholder='Find a bar'
-            placeholderTextColor={'#596CFF80'}
+            placeholderTextColor={'#596cff'}
             value={filters.query}
             onChangeText={(query) => update({ ...filters, query })}
             autoCorrect={false}

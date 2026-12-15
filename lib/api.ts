@@ -92,8 +92,12 @@ export const api = {
   
   getMyUserId: async (token: string) => (await request<{ user_id: string }>('/users/me', undefined, token)).user_id,
   
-  createBar: (body: { bar_name: string; bar_address: string; bar_latitude: number; bar_longitude: number }) =>
-  post<Bar>('/bars', { ...body, atmosphere_ids: [], characteristic_ids: [] }),
+  createBar: (body: { 
+    bar_name: string; 
+    bar_address: string; 
+    bar_latitude: number; 
+    bar_longitude: number }) =>
+    post<Bar>('/bars', body),
  
  
   createReview: (body: {

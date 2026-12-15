@@ -8,20 +8,15 @@ type Props = TextInputProps & {
   value: string;
   onChangeText: (text: string) => void;
   onSelect?: (address: AddressSuggestion) => void;
-  // A value set by the parent (e.g. from the device location) that should not trigger suggestions.
-  filledValue?: string;
 };
 
 // Text input that suggests Danish addresses while typing.
-export default function AddressAutofill({ value, onChangeText, onSelect, filledValue, ...inputProps }: Props) {
+export default function AddressAutofill({ value, onChangeText, onSelect, ...inputProps }: Props) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const picked = useRef('');
 
   useEffect(() => {
-    if (value === picked.current || value === filledValue) {
-      setSuggestions([]);
-      return;
-    }
+    if (value === picked.current) return;
     let stale = false;
     const timer = setTimeout(() => {
       searchAddresses(value)
@@ -32,7 +27,7 @@ export default function AddressAutofill({ value, onChangeText, onSelect, filledV
       stale = true;
       clearTimeout(timer);
     };
-  }, [value, filledValue]);
+  }, [value]);
 
   return (
     <>
