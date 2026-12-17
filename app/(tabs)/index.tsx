@@ -152,15 +152,7 @@ export default function Index() {
         longitudeDelta: 0.0421,      
       }}>
         
-        {!filtering &&
-          extraPlaces.map((place) => (
-            <PriceMarker
-              key={place.id}
-              coordinate={{ latitude: place.latitude, longitude: place.longitude }}
-              color={PLACE_PIN_COLOR}
-              onPress={() => Alert.alert(place.name, place.address)}
-            />
-          ))}
+      
         {visibleBars.map((bar) => {
           const latitude = parseFloat(bar.bar_latitude);
           const longitude = parseFloat(bar.bar_longitude);

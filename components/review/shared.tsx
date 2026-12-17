@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, LayoutChangeEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { useAuth } from '@/context/auth';
 import { api, ApiError } from '@/lib/api';
@@ -25,10 +25,25 @@ export const formStyles = StyleSheet.create({
   rowTitle: { fontWeight: '700', color: 'black' },
   rowSubtitle: { color: 'grey', fontSize: 12 },
   selectedText: { color: 'white' },
+  link: { color: '#596CFF', fontWeight: '700', textDecorationLine: 'underline', marginTop: 14 },
   button: { backgroundColor: '#596CFF', paddingVertical: 16, borderRadius: 20, marginTop: 30 },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { textAlign: 'center', color: 'white', fontSize: 14, fontWeight: '700' },
 });
+
+// Returns an onLayout handler for a revealed step; it reports the step's offset once per selected key.
+export function useRevealOnLayout(key: string | null, onReveal?: (y: number) => void) {
+  const revealedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!key) revealedKey.current = null;
+  }, [key]);
+
+  return (event: LayoutChangeEvent) => {
+    if (!key || revealedKey.current === key) return;
+    revealedKey.current = key;
+    onReveal?.(event.nativeEvent.layout.y);
+  };
+}
 
 type StarRatingProps = { value: number; onChange: (value: number) => void };
 
