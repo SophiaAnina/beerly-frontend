@@ -162,7 +162,7 @@ export default function Signup() {
       />
         </TouchableOpacity>
       </View>
-
+     
       <TouchableOpacity onPress={handleSignup} style={styles.Button}>
           <Text style={styles.buttonText}>Sign up</Text>
       </TouchableOpacity>
@@ -229,7 +229,6 @@ const styles = StyleSheet.create({
     fontWeight:'700',
     paddingHorizontal:15,
     width:'90%',
-
  },
  link:{
   color:'#596CFF',
