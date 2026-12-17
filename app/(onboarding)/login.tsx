@@ -115,7 +115,7 @@ export default function Login() {
         </View>
 
 
-      <TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/forgotPassword')}>
         <Text style={styles.link}>Forgot password</Text>
       </TouchableOpacity>
         <TouchableOpacity onPress={handleLogin} style={styles.Button}>
