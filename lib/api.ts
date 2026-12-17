@@ -96,7 +96,10 @@ export const api = {
     bar_name: string; 
     bar_address: string; 
     bar_latitude: number; 
-    bar_longitude: number }) =>
+    bar_longitude: number;
+    atmosphere_id: string;
+    characteristic_id: string;
+    created_by: string }) =>
     post<Bar>('/bars', body),
  
  

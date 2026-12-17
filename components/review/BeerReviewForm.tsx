@@ -4,14 +4,19 @@ import { useFocusEffect } from 'expo-router';
 
 import { api, BarBeer, BeerFlavor } from '@/lib/api';
 import { addMyBeerReviewId } from '@/lib/myReviews';
-import { ChipSelect, formStyles as styles, StarRating, toggleId, useReviewSubmit } from './shared';
+import { ChipSelect, formStyles as styles, StarRating, toggleId, useReviewSubmit, useRevealOnLayout } from './shared';
 
 const MAX_COMMENT_LENGTH = 200;
 const VISIBLE_BEERS = 6;
 
-type Props = { onSubmitted: () => void; onInputFocus?: () => void };
+type Props = {
+  onSubmitted: () => void;
+  onInputFocus?: () => void;
+  // Called with the offset of the review details once a beer has been chosen.
+  onReveal?: (y: number) => void;
+};
 
-export default function BeerReviewForm({ onSubmitted, onInputFocus }: Props) {
+export default function BeerReviewForm({ onSubmitted, onInputFocus, onReveal }: Props) {
   const { submitting, submit } = useReviewSubmit();
 
   const [barBeers, setBarBeers] = useState<BarBeer[]>([]);
@@ -40,12 +45,12 @@ export default function BeerReviewForm({ onSubmitted, onInputFocus }: Props) {
 
   const visibleBarBeers = useMemo(() => {
     const term = filter.trim().toLowerCase();
-    const matches = barBeers.filter((barBeer) =>
-      `${barBeer.beer.beer_name} ${barBeer.bar.bar_name}`.toLowerCase().includes(term),
-    );
-    const shown = matches.slice(0, VISIBLE_BEERS);
-    return selected && !shown.includes(selected) ? [selected, ...shown.slice(0, VISIBLE_BEERS - 1)] : shown;
-  }, [barBeers, filter, selected]);
+    return barBeers
+      .filter((barBeer) => `${barBeer.beer.beer_name} ${barBeer.bar.bar_name}`.toLowerCase().includes(term))
+      .slice(0, VISIBLE_BEERS);
+  }, [barBeers, filter]);
+
+  const revealOnLayout = useRevealOnLayout(selected?.bar_beer_id ?? null, onReveal);
 
   const resetForm = () => {
     setBarBeerId(null);
@@ -82,64 +87,84 @@ export default function BeerReviewForm({ onSubmitted, onInputFocus }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Beer</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Search by beer or bar"
-        placeholderTextColor="#596CFF80"
-        value={filter}
-        onChangeText={setFilter}
-        onFocus={onInputFocus}
-        autoCorrect={false}
-      />
-      {visibleBarBeers.map((barBeer) => {
-        const isSelected = barBeer.bar_beer_id === barBeerId;
-        const abv = barBeer.beer.beer_abv ? ` · ${parseFloat(barBeer.beer.beer_abv)}%` : '';
-        return (
-          <TouchableOpacity
-            key={barBeer.bar_beer_id}
-            style={[styles.row, isSelected && styles.rowSelected]}
-            onPress={() => setBarBeerId(barBeer.bar_beer_id)}>
-            <Text style={[styles.rowTitle, isSelected && styles.selectedText]}>{barBeer.beer.beer_name}</Text>
-            <Text style={[styles.rowSubtitle, isSelected && styles.selectedText]}>
-              {barBeer.bar.bar_name} · {barBeer.beer_serving.beer_serving_name}
-              {abv}
+      {selected ? (
+        <>
+          <View style={[styles.row, styles.rowSelected]}>
+            <Text style={[styles.rowTitle, styles.selectedText]}>{selected.beer.beer_name}</Text>
+            <Text style={[styles.rowSubtitle, styles.selectedText]}>
+              {selected.bar.bar_name} · {selected.beer_serving.beer_serving_name}
+              {selected.beer.beer_abv ? ` · ${parseFloat(selected.beer.beer_abv)}%` : ''}
             </Text>
+          </View>
+          <TouchableOpacity onPress={() => setBarBeerId(null)}>
+            <Text style={styles.link}>Change beer</Text>
           </TouchableOpacity>
-        );
-      })}
-      {visibleBarBeers.length === 0 && <Text style={styles.muted}>No beers found</Text>}
+        </>
+      ) : (
+        <>
+          <TextInput
+            style={styles.input}
+            placeholder="Search by beer or bar"
+            placeholderTextColor="#596CFF80"
+            value={filter}
+            onChangeText={setFilter}
+            onFocus={onInputFocus}
+            autoCorrect={false}
+          />
+          {visibleBarBeers.map((barBeer) => {
+            const abv = barBeer.beer.beer_abv ? ` · ${parseFloat(barBeer.beer.beer_abv)}%` : '';
+            return (
+              <TouchableOpacity
+                key={barBeer.bar_beer_id}
+                style={styles.row}
+                onPress={() => setBarBeerId(barBeer.bar_beer_id)}>
+                <Text style={styles.rowTitle}>{barBeer.beer.beer_name}</Text>
+                <Text style={styles.rowSubtitle}>
+                  {barBeer.bar.bar_name} · {barBeer.beer_serving.beer_serving_name}
+                  {abv}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+          {visibleBarBeers.length === 0 && <Text style={styles.muted}>No beers found</Text>}
+        </>
+      )}
 
-      <Text style={styles.label}>Rating</Text>
-      <StarRating value={rating} onChange={setRating} />
+      {selected && (
+        <View onLayout={revealOnLayout}>
+          <Text style={styles.label}>Rating</Text>
+          <StarRating value={rating} onChange={setRating} />
 
-      <Text style={styles.label}>Comment</Text>
-      <TextInput
-        style={[styles.input, styles.commentInput]}
-        placeholder="What did you think? (optional)"
-        placeholderTextColor="#596CFF80"
-        value={comment}
-        onChangeText={setComment}
-        onFocus={onInputFocus}
-        maxLength={MAX_COMMENT_LENGTH}
-        multiline
-      />
-      <Text style={styles.counter}>
-        {comment.length}/{MAX_COMMENT_LENGTH}
-      </Text>
+          <Text style={styles.label}>Comment</Text>
+          <TextInput
+            style={[styles.input, styles.commentInput]}
+            placeholder="What did you think? (optional)"
+            placeholderTextColor="#596CFF80"
+            value={comment}
+            onChangeText={setComment}
+            onFocus={onInputFocus}
+            maxLength={MAX_COMMENT_LENGTH}
+            multiline
+          />
+          <Text style={styles.counter}>
+            {comment.length}/{MAX_COMMENT_LENGTH}
+          </Text>
 
-      <Text style={styles.label}>Flavors</Text>
-      <ChipSelect
-        options={flavors.map((f) => ({ id: f.beer_flavor_id, name: f.beer_flavor_name }))}
-        selected={flavorIds}
-        onToggle={(id) => setFlavorIds((ids) => toggleId(ids, id))}
-      />
+          <Text style={styles.label}>Flavors</Text>
+          <ChipSelect
+            options={flavors.map((f) => ({ id: f.beer_flavor_id, name: f.beer_flavor_name }))}
+            selected={flavorIds}
+            onToggle={(id) => setFlavorIds((ids) => toggleId(ids, id))}
+          />
 
-      <TouchableOpacity
-        onPress={handleSubmit}
-        disabled={submitting}
-        style={[styles.button, submitting && styles.buttonDisabled]}>
-        {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>Submit review</Text>}
-      </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleSubmit}
+            disabled={submitting}
+            style={[styles.button, submitting && styles.buttonDisabled]}>
+            {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>Submit review</Text>}
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }

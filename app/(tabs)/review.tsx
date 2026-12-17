@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentProps, type Ref } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -11,12 +11,15 @@ export default function Review() {
   const router = useRouter();
   const { barId } = useLocalSearchParams<{ barId?: string }>();
   const [kind, setKind] = useState<Kind>('bar');
+  const scrollRef = useRef<ComponentProps<typeof ScrollView>['ref'] extends Ref<infer T> | undefined ? T : never>(null);
+  const formY = useRef(0);
 
   const onSubmitted = () => router.push({ pathname: '/profile/my-reviews', params: { kind } });
+  const onReveal = (y: number) => scrollRef.current?.scrollTo({ y: formY.current + y, animated: true });
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Write a review</Text>
         <View style={styles.tabs}>
           {(['bar', 'beer'] as const).map((value) => (
@@ -30,11 +33,13 @@ export default function Review() {
             </TouchableOpacity>
           ))}
         </View>
-        {kind === 'bar' ? (
-          <BarReviewForm barIdParam={barId} onSubmitted={onSubmitted} />
-        ) : (
-          <BeerReviewForm onSubmitted={onSubmitted} />
-        )}
+        <View onLayout={(event) => (formY.current = event.nativeEvent.layout.y)}>
+          {kind === 'bar' ? (
+            <BarReviewForm barIdParam={barId} onSubmitted={onSubmitted} onReveal={onReveal} />
+          ) : (
+            <BeerReviewForm onSubmitted={onSubmitted} onReveal={onReveal} />
+          )}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

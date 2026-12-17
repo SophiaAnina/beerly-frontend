@@ -4,20 +4,22 @@ import { useFocusEffect } from 'expo-router';
 
 import { api, Atmosphere, Bar, Characteristic } from '@/lib/api';
 import { addMyReviewId } from '@/lib/myReviews';
-import { ChipSelect, formStyles as styles, StarRating, toggleId, useReviewSubmit } from './shared';
+import { ChipSelect, formStyles as styles, StarRating, toggleId, useReviewSubmit, useRevealOnLayout } from './shared';
 import AddBar from './AddBar';
 
 const MAX_COMMENT_LENGTH = 200;
-const VISIBLE_BARS = 6;
+
 
 type Props = {
   // A bar chosen from the map arrives from the route.
   barIdParam?: string;
   onSubmitted: () => void;
   onInputFocus?: () => void;
+  // Called with the offset of the review details once a bar has been chosen.
+  onReveal?: (y: number) => void;
 };
 
-export default function BarReviewForm({ barIdParam, onSubmitted, onInputFocus }: Props) {
+export default function BarReviewForm({ barIdParam, onSubmitted, onInputFocus, onReveal }: Props) {
   const { submitting, submit } = useReviewSubmit();
 
   const [bars, setBars] = useState<Bar[]>([]);
@@ -27,6 +29,7 @@ export default function BarReviewForm({ barIdParam, onSubmitted, onInputFocus }:
 
   const [barId, setBarId] = useState<string | null>(null);
   const [barFilter, setBarFilter] = useState('');
+  const [showAddBar, setShowAddBar] = useState(false);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [atmosphereIds, setAtmosphereIds] = useState<string[]>([]);
@@ -55,13 +58,14 @@ export default function BarReviewForm({ barIdParam, onSubmitted, onInputFocus }:
 
   const visibleBars = useMemo(() => {
     const term = barFilter.trim().toLowerCase();
-    const matches = bars.filter((bar) => `${bar.bar_name} ${bar.bar_address}`.toLowerCase().includes(term));
-    const shown = matches.slice(0, VISIBLE_BARS);
-    return selectedBar && !shown.includes(selectedBar) ? [selectedBar, ...shown.slice(0, VISIBLE_BARS - 1)] : shown;
-  }, [bars, barFilter, selectedBar]);
+    return bars.filter((bar) => `${bar.bar_name} ${bar.bar_address}`.toLowerCase().includes(term));
+  }, [bars, barFilter]);
+
+  const revealOnLayout = useRevealOnLayout(selectedBar?.bar_id ?? null, onReveal);
 
   const resetForm = () => {
     setBarId(null);
+    setShowAddBar(false);
     setBarFilter('');
     setRating(0);
     setComment('');
@@ -97,79 +101,98 @@ export default function BarReviewForm({ barIdParam, onSubmitted, onInputFocus }:
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Bar</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Search bars"
-        placeholderTextColor="#596CFF80"
-        value={barFilter}
-        onChangeText={setBarFilter}
-        onFocus={onInputFocus}
-        autoCorrect={false}
-      />
-      {visibleBars.map((bar) => (
-        <TouchableOpacity
-          key={bar.bar_id}
-          style={[styles.row, bar.bar_id === barId && styles.rowSelected]}
-          onPress={() => setBarId(bar.bar_id)}>
-          <Text style={[styles.rowTitle, bar.bar_id === barId && styles.selectedText]}>{bar.bar_name}</Text>
-          <Text style={[styles.rowSubtitle, bar.bar_id === barId && styles.selectedText]}>{bar.bar_address}</Text>
-        </TouchableOpacity>
-      ))}
-      {visibleBars.length === 0 && (
+      {selectedBar ? (
         <>
-          <Text style={styles.muted}>No bars found</Text>
-          {barFilter.trim() !== '' && (
+          <View style={[styles.row, styles.rowSelected]}>
+            <Text style={[styles.rowTitle, styles.selectedText]}>{selectedBar.bar_name}</Text>
+            <Text style={[styles.rowSubtitle, styles.selectedText]}>{selectedBar.bar_address}</Text>
+          </View>
+          <TouchableOpacity onPress={() => setBarId(null)}>
+            <Text style={styles.link}>Change bar</Text>
+          </TouchableOpacity>
+        </>
+      ) : (
+        <>
+          <TextInput
+            style={styles.input}
+            placeholder="Search bars"
+            placeholderTextColor="#596CFF80"
+            value={barFilter}
+            onChangeText={setBarFilter}
+            onFocus={onInputFocus}
+            autoCorrect={false}
+          />
+          {visibleBars.map((bar) => (
+            <TouchableOpacity key={bar.bar_id} style={styles.row} onPress={() => setBarId(bar.bar_id)}>
+              <Text style={styles.rowTitle}>{bar.bar_name}</Text>
+              <Text style={styles.rowSubtitle}>{bar.bar_address}</Text>
+            </TouchableOpacity>
+          ))}
+          {visibleBars.length === 0 && <Text style={styles.muted}>No bars found</Text>}
+
+          {showAddBar ? (
             <AddBar
               initialName={barFilter}
+              atmospheres={atmospheres}
+              characteristics={characteristics}
               onInputFocus={onInputFocus}
               onAdded={(bar) => {
                 setBars((current) => [...current, bar]);
                 setBarId(bar.bar_id);
                 setBarFilter('');
+                setShowAddBar(false);
               }}
             />
+          ) : (
+            <TouchableOpacity onPress={() => setShowAddBar(true)}>
+              <Text style={styles.link}>Can&apos;t find the bar? Add it</Text>
+            </TouchableOpacity>
           )}
         </>
       )}
 
-      <Text style={styles.label}>Rating</Text>
-      <StarRating value={rating} onChange={setRating} />
+      {selectedBar && (
+        <View onLayout={revealOnLayout}>
+          <Text style={styles.label}>Rating</Text>
+          <StarRating value={rating} onChange={setRating} />
 
-      <Text style={styles.label}>Comment</Text>
-      <TextInput
-        style={[styles.input, styles.commentInput]}
-        placeholder="What did you think? (optional)"
-        placeholderTextColor="#596CFF80"
-        value={comment}
-        onChangeText={setComment}
-        onFocus={onInputFocus}
-        maxLength={MAX_COMMENT_LENGTH}
-        multiline
-      />
-      <Text style={styles.counter}>
-        {comment.length}/{MAX_COMMENT_LENGTH}
-      </Text>
+          <Text style={styles.label}>Comment</Text>
+          <TextInput
+            style={[styles.input, styles.commentInput]}
+            placeholder="What did you think? (optional)"
+            placeholderTextColor="#596CFF80"
+            value={comment}
+            onChangeText={setComment}
+            onFocus={onInputFocus}
+            maxLength={MAX_COMMENT_LENGTH}
+            multiline
+          />
+          <Text style={styles.counter}>
+            {comment.length}/{MAX_COMMENT_LENGTH}
+          </Text>
 
-      <Text style={styles.label}>Atmosphere</Text>
-      <ChipSelect
-        options={atmospheres.map((a) => ({ id: a.atmosphere_id, name: a.atmosphere_name }))}
-        selected={atmosphereIds}
-        onToggle={(id) => setAtmosphereIds((ids) => toggleId(ids, id))}
-      />
+          <Text style={styles.label}>Atmosphere</Text>
+          <ChipSelect
+            options={atmospheres.map((a) => ({ id: a.atmosphere_id, name: a.atmosphere_name }))}
+            selected={atmosphereIds}
+            onToggle={(id) => setAtmosphereIds((ids) => toggleId(ids, id))}
+          />
 
-      <Text style={styles.label}>Characteristics</Text>
-      <ChipSelect
-        options={characteristics.map((c) => ({ id: c.characteristic_id, name: c.characteristic_name }))}
-        selected={characteristicIds}
-        onToggle={(id) => setCharacteristicIds((ids) => toggleId(ids, id))}
-      />
+          <Text style={styles.label}>Characteristics</Text>
+          <ChipSelect
+            options={characteristics.map((c) => ({ id: c.characteristic_id, name: c.characteristic_name }))}
+            selected={characteristicIds}
+            onToggle={(id) => setCharacteristicIds((ids) => toggleId(ids, id))}
+          />
 
-      <TouchableOpacity
-        onPress={handleSubmit}
-        disabled={submitting}
-        style={[styles.button, submitting && styles.buttonDisabled]}>
-        {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>Submit review</Text>}
-      </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleSubmit}
+            disabled={submitting}
+            style={[styles.button, submitting && styles.buttonDisabled]}>
+            {submitting ? <ActivityIndicator color="white" /> : <Text style={styles.buttonText}>Submit review</Text>}
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
