@@ -206,6 +206,7 @@ const styles = StyleSheet.create({
  input:{
     borderWidth:1,
     borderColor:'#596CFF',
+    color:'black',
     borderRadius:40,
     marginTop:15,
     backgroundColor:'rgba(89, 108, 255, 0.23)',

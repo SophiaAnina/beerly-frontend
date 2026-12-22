@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
+    "name": "Beerly",
+    "slug": "Beerly",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/beericon.png",
     "scheme": "frontend",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -15,7 +15,7 @@
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "monochromeImage": "./assets/images/beericon.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -34,7 +34,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/beericon.png",
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
@@ -58,7 +58,7 @@
         }
       },
       "eas": {
-        "projectId": "dc7e7e0d-dc15-4068-89ea-2bdff5a92fad"
+        "projectId": "e1908fd0-a152-401a-a4eb-ea1f0cad973a"
       }
     }
   }
