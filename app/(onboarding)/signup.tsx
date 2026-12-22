@@ -220,6 +220,7 @@ const styles = StyleSheet.create({
     fontWeight:'700',
     paddingVertical:12,
     backgroundColor:'transparent',
+    color:'black',
  },
  datePlaceholder:{
     color:'#596CFF80',
