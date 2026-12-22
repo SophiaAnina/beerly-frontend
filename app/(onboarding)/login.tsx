@@ -25,7 +25,7 @@ export default function Login() {
         body: JSON.stringify({ email: email }),
       });
       if (!response.ok) throw new Error(`Request failed (${response.status})`);
-      Alert.alert('Email sent', 'Check your inbox for a new verification link.');
+      
     } catch (error) {
       Alert.alert('Error', error instanceof Error ? error.message : 'Could not reach the server');
     }
