@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, StyleSheet } from 'react-native';
-import MapView from 'react-native-maps';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Search from './components/search';
 import CurrentLocation from './components/currentLocation';
 import { View } from '@/components/Themed';
 import BarPopup from '@/components/BarPopup';
-import PriceMarker from '@/components/PriceMarker';
+import GeoapifyMap, { GeoapifyMapHandle, MapMarker } from '@/components/GeoapifyMap';
 import { api, Bar, BarBeer } from '@/lib/api';
 import {
   BarFilters,
@@ -30,8 +29,8 @@ const USER_BAR_PIN_COLOR = '#596CFF';
 
 export default function Index() {
   const router = useRouter();
-  const mapRef = useRef<MapView>(null);
-  const { status: locationStatus, canAskAgain, locate } = useUserLocation();
+  const mapRef = useRef<GeoapifyMapHandle>(null);
+  const { status: locationStatus, canAskAgain, coords: userCoords, locate } = useUserLocation();
   const [bars, setBars] = useState<Bar[]>([]);
   const [barBeers, setBarBeers] = useState<BarBeer[]>([]);
   const [filters, setFilters] = useState<BarFilters>(emptyFilters);
@@ -103,6 +102,24 @@ export default function Index() {
   }, [places, bars]);
   const visibleKey = visibleBars.map((bar) => bar.bar_id).join(',');
 
+  const markers = useMemo<MapMarker[]>(() => {
+    const result: MapMarker[] = [];
+    for (const bar of visibleBars) {
+      const latitude = parseFloat(bar.bar_latitude);
+      const longitude = parseFloat(bar.bar_longitude);
+      if (Number.isNaN(latitude) || Number.isNaN(longitude)) continue;
+      const range = priceRanges.get(bar.bar_id);
+      result.push({
+        id: String(bar.bar_id),
+        latitude,
+        longitude,
+        label: range ? formatPriceRange(range) : undefined,
+        color: bar.created_by === SEED_CREATOR ? SEED_BAR_PIN_COLOR : USER_BAR_PIN_COLOR,
+      });
+    }
+    return result;
+  }, [visibleBars, priceRanges]);
+
   // Move the map to the matching bars whenever the search results change.
   useEffect(() => {
     if (!filtering) return;
@@ -138,40 +155,17 @@ export default function Index() {
         }}
         onReviewBar={(bar) => router.push({ pathname: '/review', params: { barId: bar.bar_id } })}
       />
-      <MapView
+      <GeoapifyMap
         ref={mapRef}
-        style={styles.map}
-        showsUserLocation={locationStatus === 'granted'}
-        showsMyLocationButton={false}
-        onMapReady={() => loadPlaces({ latitude: 55.6761, longitude: 12.5683, latitudeDelta: 0.0922, longitudeDelta: 0.0421 })}
+        initialRegion={{ latitude: 55.6761, longitude: 12.5683, latitudeDelta: 0.0922, longitudeDelta: 0.0421 }}
+        markers={markers}
+        userLocation={locationStatus === 'granted' ? userCoords : null}
         onRegionChangeComplete={loadPlaces}
-        initialRegion={{
-        latitude: 55.6761,
-        longitude: 12.5683,
-        latitudeDelta: 0.0922,
-        longitudeDelta: 0.0421,      
-      }}>
-        
-      
-        {visibleBars.map((bar) => {
-          const latitude = parseFloat(bar.bar_latitude);
-          const longitude = parseFloat(bar.bar_longitude);
-          if (Number.isNaN(latitude) || Number.isNaN(longitude)) return null;
-
-          const range = priceRanges.get(bar.bar_id);
-          const label = range ? formatPriceRange(range) : undefined;
-          const color = bar.created_by === SEED_CREATOR ? SEED_BAR_PIN_COLOR : USER_BAR_PIN_COLOR;
-          return (
-            <PriceMarker
-              key={`${bar.bar_id}:${label}:${color}`}
-              coordinate={{ latitude, longitude }}
-              color={color}
-              label={label}
-              onPress={() => setSelectedBar(bar)}
-            />
-          );
-        })}
-      </MapView>
+        onMarkerPress={(id) => {
+          const bar = bars.find((b) => String(b.bar_id) === id);
+          if (bar) setSelectedBar(bar);
+        }}
+      />
       {selectedBar && (
         <BarPopup
           key={selectedBar.bar_id}
