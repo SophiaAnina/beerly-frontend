@@ -19,6 +19,15 @@ export default function Root({ children }: { children: ReactNode }) {
         */}
         <ScrollViewStyleReset />
 
+        {/* PWA: manifest, theme color and iOS home-screen metadata. */}
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#2f95dc" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Beerly" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <script dangerouslySetInnerHTML={{ __html: registerServiceWorker }} />
+
         {/* Using raw CSS styles as an escape-hatch to ensure the background color never flickers in dark-mode. */}
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />
         {/* Add any additional <head> elements that you want globally available on web... */}
@@ -27,6 +36,13 @@ export default function Root({ children }: { children: ReactNode }) {
     </html>
   );
 }
+
+const registerServiceWorker = `
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js');
+  });
+}`;
 
 const responsiveBackground = `
 body {
