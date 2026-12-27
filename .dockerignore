@@ -1,0 +1,13 @@
+node_modules
+dist
+web-build
+.expo
+.git
+.vscode
+android
+ios
+.env
+.env.*
+*.tsbuildinfo
+npm-debug.*
+*.md
