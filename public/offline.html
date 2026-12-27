@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beerly - Offline</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: system-ui, sans-serif; background: #fff; color: #000; text-align: center; padding: 24px; box-sizing: border-box; }
+      img { width: 96px; height: 96px; }
+      button { margin-top: 16px; padding: 10px 24px; border: 0; border-radius: 8px; background: #2f95dc; color: #fff; font-size: 16px; }
+      @media (prefers-color-scheme: dark) { body { background: #000; color: #fff; } }
+    </style>
+  </head>
+  <body>
+    <img src="/icon-192.png" alt="" />
+    <h1>You're offline</h1>
+    <p>Beerly needs a connection to load bars and reviews. Check your network and try again.</p>
+    <button onclick="location.reload()">Retry</button>
+  </body>
+</html>
