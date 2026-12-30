@@ -5,6 +5,9 @@ export type Atmosphere = { atmosphere_id: string; atmosphere_name: string };
 export type Characteristic = { characteristic_id: string; characteristic_name: string };
 export type BeerFlavor = { beer_flavor_id: string; beer_flavor_name: string };
 export type BeerType = { beer_type_id: string; beer_type_name: string };
+export type Brewery = { brewery_id: string; brewery_name: string };
+export type BeerServing = { beer_serving_id: string; beer_serving_name: string };
+export type Beer = { beer_id: string; beer_name: string; beer_abv: string | null; beer_is_active: boolean };
 
 export type Bar = {
   bar_id: string;
@@ -83,6 +86,12 @@ export const api = {
   getBeerTypes: () => request<BeerType[]>('/beer-types'),
 
   getBeerFlavors: () => request<BeerFlavor[]>('/beer-flavors'),
+
+  getBeers: () => request<Beer[]>('/beers'),
+
+  getBreweries: () => request<Brewery[]>('/breweries'),
+
+  getBeerServings: () => request<BeerServing[]>('/beer-servings'),
   
   getAllReviews: () => request<BarReview[]>('/bar-reviews'),
   
@@ -110,6 +119,26 @@ export const api = {
     atmosphere_ids: string[];
     characteristic_ids: string[];
   }) => post<BarReview>('/bar-reviews', body),
-  createBeerReview: (body: { bar_beer_id: string; beer_rating: number; beer_comment?: string; beer_flavor_ids: string[] }) =>
-    post<BeerReview>('/beer-reviews', body),
+  createBeer: (body: {
+    beer_name: string;
+    beer_abv: number;
+    beer_type_id: string;
+    brewery_id: string;
+    beer_flavor_id: string;
+    beer_is_active: boolean;
+  }) => post<Beer>('/beers', body),
+  // Send either an existing bar_beer_id or new_bar_beer, which adds the beer to a bar while reviewing it.
+  createBeerReview: (body: {
+    bar_beer_id?: string;
+    new_bar_beer?: {
+      bar_id: string;
+      beer_id: string;
+      beer_serving_id: string;
+      bar_beer_size: number;
+      bar_beer_price: number;
+    };
+    beer_rating: number;
+    beer_comment?: string;
+    beer_flavor_ids: string[];
+  }) => post<BeerReview>('/beer-reviews', body),
 };
