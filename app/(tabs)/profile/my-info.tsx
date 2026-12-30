@@ -4,14 +4,11 @@ import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import useKeyboardAvoid from '@/app/(onboarding)/components/keyboardAvoid';
 import { useState, useEffect } from 'react';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DatePickerField from '@/components/DatePickerField';
 
 import { API_URL } from '@/constants/api';
 import { useAuth } from '@/context/auth';
 
-
-const formatDate = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const isValidDate = (value: string) => {
   
@@ -27,7 +24,6 @@ export default function Index(){
     const[email,setEmail]=useState("")
     const[dateOfBirth,setDateOfBirth]=useState("")
     const[userId,setUserId]=useState<string | null>(null)
-    const[iosPickerOpen,setIosPickerOpen]=useState(false)
     const[loading, setLoading]=useState(false);
     const { translateY, handleFocus } = useKeyboardAvoid(); 
    
@@ -65,24 +61,6 @@ export default function Index(){
     };
     handleGetProfile();
   }, [token]);
-
-  const pickerDate = dateOfBirth && isValidDate(dateOfBirth) ? new Date(`${dateOfBirth}T00:00:00`) : new Date(2000, 0, 1);
-
-  const openDatePicker = () => {
-    if (Platform.OS === 'ios') {
-      setIosPickerOpen((open) => !open);
-      return;
-    }
-    DateTimePickerAndroid.open({
-      value: pickerDate,
-      mode: 'date',
-      maximumDate: new Date(),
-      onChange: (event, selectedDate) => {
-        if (event.type !== 'set' || !selectedDate) return;
-        setDateOfBirth(formatDate(selectedDate));
-      },
-    });
-  };
 
   const handleSaveChanges = async () => {
     if (dateOfBirth) {
@@ -204,41 +182,12 @@ export default function Index(){
       textContentType='emailAddress'
       />
       <Text style={styles.inputTitle}>Date of birth</Text>
-      {Platform.OS === 'web' ? (
-        <TextInput
-          style={styles.input}
-          placeholder='YYYY-MM-DD'
-          placeholderTextColor={'#596CFF80'}
-          onFocus={handleFocus}
-          value={dateOfBirth}
-          onChangeText={setDateOfBirth}
-          maxLength={10}
-        />
-      ) : (
-        <>
-          {/* A read-only TextInput keeps the field looking exactly like the others. */}
-          <TouchableOpacity onPress={openDatePicker} accessibilityLabel='Select your date of birth'>
-            <View pointerEvents='none' style={styles.dateWrapper}>
-              <TextInput
-                style={styles.input}
-                placeholder='Select your date of birth'
-                placeholderTextColor={'#596CFF80'}
-                value={dateOfBirth}
-                editable={false}
-              />
-            </View>
-          </TouchableOpacity>
-          {Platform.OS === 'ios' && iosPickerOpen && (
-            <DateTimePicker
-              value={pickerDate}
-              mode='date'
-              display='spinner'
-              maximumDate={new Date()}
-              onChange={(_, selectedDate) => selectedDate && setDateOfBirth(formatDate(selectedDate))}
-            />
-          )}
-        </>
-      )}
+      <DatePickerField
+        style={styles.input}
+        value={dateOfBirth}
+        onChange={setDateOfBirth}
+        onFocus={handleFocus}
+      />
       <TouchableOpacity onPress={() => router.push('/profile/update-password')} style={styles.passwordLink}>
           <Text style={styles.link}>Update password</Text>
       </TouchableOpacity>
@@ -312,9 +261,6 @@ const styles = StyleSheet.create({
  inputTitle:{
   fontWeight:'bold',
   color:'black'
- },
- dateWrapper:{
-    backgroundColor:'transparent',
  },
  passwordInput:{
   fontSize:24,
