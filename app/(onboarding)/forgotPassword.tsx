@@ -28,7 +28,7 @@ export default function ForgotPassword() {
         throw new Error(message ?? `Request failed (${response.status})`);
       }
       Alert.alert("Check your email", "If the account exists, we sent you a password reset link.", [
-        { text: "OK" },
+        { text: "OK", onPress: () => router.push("/login") }
       ]);
     } catch (error) {
       Alert.alert("Error", error instanceof Error ? error.message : "Could not reach the server");
