@@ -1,0 +1,28 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-http://localhost:3000}
+      # Set to your machine's LAN IP so the QR code works on a physical device
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
+    ports:
+      - "8081:8081"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    stdin_open: true
+    tty: true
+
+  # Production: docker compose --profile build run --rm frontend-build
+  frontend-build:
+    profiles: ["build"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - EXPO_TOKEN # must be set in your shell or .env
