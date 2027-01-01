@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     fontSize:24,
     paddingLeft:20,
     fontWeight:'700',
-    paddingHorizontal:15,
+   
  },
  dateText:{
     fontSize:24,
