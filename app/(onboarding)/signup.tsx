@@ -2,10 +2,11 @@ import { Animated, StyleSheet, TextInput, TouchableOpacity,Alert } from 'react-n
 import { Text, View } from '@/components/Themed';
 import { Platform } from 'react-native';
 import Password from './components/password';
+import DatePickerField from '@/components/DatePickerField';
 import useKeyboardAvoid from './components/keyboardAvoid';
 import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+
 import { API_URL } from '@/constants/api';
 import { useRouter } from 'expo-router';
 export default function Signup() {
@@ -22,20 +23,6 @@ export default function Signup() {
   
   const { translateY, handleFocus } = useKeyboardAvoid();
 
-  const openDatePicker = () => {
-    DateTimePickerAndroid.open({
-      value: dateOfBirth ? new Date(`${dateOfBirth}T00:00:00`) : new Date(2000, 0, 1),
-      mode: 'date',
-      maximumDate: new Date(),
-      onChange: (event, selectedDate) => {
-        if (event.type !== 'set' || !selectedDate) return;
-        const year = selectedDate.getFullYear();
-        const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
-        const day = String(selectedDate.getDate()).padStart(2, '0');
-        setDateOfBirth(`${year}-${month}-${day}`);
-      },
-    });
-  };
  
   const handleSignup = async () => {
     if (!name || !lastName || !email || !password || !dateOfBirth) {
@@ -94,11 +81,12 @@ export default function Signup() {
         onChangeText={setLastName} 
         textContentType="familyName"
       />
-        <TouchableOpacity style={styles.input} onPress={openDatePicker}>
-        <Text style={[styles.dateText, !dateOfBirth && styles.datePlaceholder]}>
-          {dateOfBirth || 'Select your date of birth'}
-        </Text>
-      </TouchableOpacity>
+        <DatePickerField
+          style={styles.input}
+          value={dateOfBirth}
+          onChange={setDateOfBirth}
+          onFocus={handleFocus}
+        />
 
       <TextInput
       style={styles.input}
@@ -214,15 +202,6 @@ const styles = StyleSheet.create({
     paddingLeft:20,
     fontWeight:'700',
     paddingHorizontal:15,
- },
- dateText:{
-    fontSize:24,
-    fontWeight:'700',
-    paddingVertical:12,
-    backgroundColor:'transparent',
- },
- datePlaceholder:{
-    color:'#596CFF80',
  },
  passwordInput:{
   fontSize:24,
