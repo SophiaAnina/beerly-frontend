@@ -209,6 +209,7 @@ const styles = StyleSheet.create({
     fontWeight:'700',
     paddingHorizontal:15,
     width:'90%',
+    color:'black'
  },
  link:{
   color:'#596CFF',

@@ -1,8 +1,7 @@
-import { Animated, StyleSheet, TextInput, TouchableOpacity,Alert } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, TouchableOpacity,Alert } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import useKeyboardAvoid from '@/app/(onboarding)/components/keyboardAvoid';
 import { useState, useEffect } from 'react';
 import DatePickerField from '@/components/DatePickerField';
 
@@ -25,7 +24,6 @@ export default function Index(){
     const[dateOfBirth,setDateOfBirth]=useState("")
     const[userId,setUserId]=useState<string | null>(null)
     const[loading, setLoading]=useState(false);
-    const { translateY, handleFocus } = useKeyboardAvoid(); 
    
   useEffect(() => {
     const handleGetProfile = async () => {
@@ -145,19 +143,29 @@ export default function Index(){
     ]);
   };
 
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+
     return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      showsVerticalScrollIndicator={false}
+    >
+      <TouchableOpacity onPress={goBack}>
+        <Text style={styles.back}>‹ Back</Text>
+      </TouchableOpacity>
       <Text style={styles.subtitle}>ACCOUNT SETTINGS</Text>
       <Text style={styles.title}>My info</Text>
       <Text style={styles.description}>Update your personal information OR change your password</Text>
-      <Animated.View style={[styles.authSection, { transform: [{ translateY }] }]}>
+      <View style={styles.authSection}>
       
       <Text style={styles.inputTitle}>First name</Text>
       <TextInput
       style={styles.input}
       placeholder='Enter your name'
       placeholderTextColor={'#596CFF80'}
-      onFocus={handleFocus}
        value={name} 
         onChangeText={setName} 
         textContentType="name"
@@ -167,7 +175,6 @@ export default function Index(){
       style={styles.input}     
       placeholder='Enter your lastname'
       placeholderTextColor={'#596CFF80'}
-      onFocus={handleFocus}
        returnKeyType='next'
         value={lastName} 
         onChangeText={setLastName} 
@@ -176,7 +183,6 @@ export default function Index(){
       <Text style={styles.inputTitle}>Email</Text>
       <TextInput
       style={styles.input}
-      onFocus={handleFocus}
       value={email}
       onChangeText={setEmail}
       textContentType='emailAddress'
@@ -186,7 +192,6 @@ export default function Index(){
         style={styles.input}
         value={dateOfBirth}
         onChange={setDateOfBirth}
-        onFocus={handleFocus}
       />
       <TouchableOpacity onPress={() => router.push('/profile/update-password')} style={styles.passwordLink}>
           <Text style={styles.link}>Update password</Text>
@@ -197,8 +202,8 @@ export default function Index(){
       <TouchableOpacity onPress={handleDeleteAccount} disabled={loading || !userId} style={styles.deleteButton}>
           <Text style={styles.deleteButtonText}>Delete account</Text>
       </TouchableOpacity>
-      </Animated.View>     
-    </View>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -217,11 +222,23 @@ const styles = StyleSheet.create({
     color:'grey',
     marginBottom:20,
   },
+  scroll:{
+    flex:1,
+    backgroundColor:'#ddd',
+  },
   container: {
     paddingHorizontal:20,
     paddingTop:60,
-    flex: 1,
+    paddingBottom:40,
+    flexGrow: 1,
     backgroundColor:'#ddd',
+  },
+  back:{
+    color:'#596CFF',
+    fontSize:16,
+    fontWeight:'bold',
+    marginBottom:10,
+    backgroundColor:'transparent',
   },
   authSection:{
    width:'100%',
